@@ -1,0 +1,1757 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>5mm上を撃て！</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700;900&family=Courier+Prime:wght@700&display=swap" rel="stylesheet">
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0d0b0a;
+            font-family: 'Noto Serif JP', serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        #gameCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: crosshair;
+            z-index: 1;
+        }
+        .font-mono-tech {
+            font-family: 'Courier Prime', monospace;
+        }
+        .craft-card {
+            background: linear-gradient(135deg, #e5d2b3 0%, #cbb086 100%);
+            border: 1.5px solid #6b4c2a;
+            color: #1f160e;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75);
+        }
+        .gold-card {
+            background: linear-gradient(135deg, #fef08a 0%, #eab308 100%);
+            border: 2px solid #854d0e;
+            color: #422006;
+            box-shadow: 0 0 24px rgba(250, 204, 21, 0.7);
+        }
+        @keyframes blinkTap {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.22; transform: scale(0.97); }
+        }
+        .animate-tap {
+            animation: blinkTap 1.4s ease-in-out infinite;
+        }
+        @keyframes popBanner {
+            0% { transform: scale(0.5) translateY(12px); opacity: 0; }
+            70% { transform: scale(1.06) translateY(-2px); opacity: 1; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popBanner 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2) forwards;
+        }
+        @keyframes textReveal {
+            0% { transform: translateY(14px) scale(0.94); opacity: 0; }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+        .animate-text-reveal {
+            animation: textReveal 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.15) forwards;
+        }
+        @keyframes headlineSlam {
+            0% { transform: scale(1.35); opacity: 0; }
+            70% { transform: scale(0.96); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-headline-slam {
+            animation: headlineSlam 0.36s cubic-bezier(0.2, 0.9, 0.3, 1.2) forwards;
+        }
+        .text-outline-dark {
+            text-shadow:
+                0 3px 14px rgba(0, 0, 0, 0.98),
+                0 0 4px rgba(0, 0, 0, 0.95),
+                2px 2px 0 rgba(0, 0, 0, 0.9),
+                -2px -2px 0 rgba(0, 0, 0, 0.9);
+        }
+        .fire-btn {
+            background: radial-gradient(circle at 35% 30%, #ef4444 0%, #991b1b 75%, #5f0f0f 100%);
+            border: 2px solid #fca5a5;
+            box-shadow: 0 6px 20px rgba(185, 28, 28, 0.65);
+        }
+        .fire-btn:active {
+            transform: scale(0.94);
+        }
+        .share-btn {
+            background: linear-gradient(135deg, #18181b 0%, #09090b 100%);
+            border: 2px solid #e4e4e7;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.8);
+        }
+        .share-btn:active {
+            transform: scale(0.94);
+        }
+        .fmode-btn {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            border: 2px solid #38bdf8;
+            color: #e0f2fe;
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.45);
+        }
+        .fmode-btn.is-active {
+            background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+            border-color: #fef08a;
+            color: #ffffff;
+            box-shadow: 0 0 26px rgba(56, 189, 248, 0.95);
+        }
+        .fmode-btn:disabled {
+            opacity: 0.42;
+            border-color: #64748b;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Title Screen -->
+    <div id="titleScreen" class="fixed inset-0 z-30 flex flex-col items-center justify-center bg-gradient-to-b from-[#1c1510]/90 via-[#0f0c0a]/95 to-black cursor-pointer">
+        <div class="text-center pointer-events-none px-4">
+            <h1 class="text-7xl sm:text-9xl font-black text-[#f3e5ce] tracking-widest drop-shadow-[0_10px_30px_rgba(0,0,0,0.95)]">
+                5mm上
+            </h1>
+            <p class="font-mono-tech text-xl sm:text-3xl font-bold text-[#ef4444] tracking-[0.28em] mt-14 animate-tap">
+                TAP to START
+            </p>
+        </div>
+
+        <!-- Unlocked Night Vision Mode Toggle on Title -->
+        <div id="titleModeContainer" class="hidden mt-10 z-40">
+            <button id="titleModeToggleBtn" type="button" class="px-5 py-2.5 rounded-full font-mono-tech text-xs sm:text-sm font-bold tracking-wider border-2 border-emerald-400 bg-emerald-950/90 text-emerald-300 shadow-[0_0_20px_rgba(16,185,129,0.5)] active:scale-95 transition">
+                MODE: NORMAL
+            </button>
+        </div>
+    </div>
+
+    <!-- Top Celebration / Telemetry Banner (Aftermath) -->
+    <div id="aftermathBanner" class="hidden fixed inset-x-0 top-3 z-20 pointer-events-none flex flex-col items-center gap-2 px-3">
+        <div class="craft-card rounded-lg px-5 py-2 text-center">
+            <div id="telemetryText" class="font-mono-tech text-lg sm:text-2xl font-bold text-[#1f160e]">
+                +5.0 mm
+            </div>
+        </div>
+        <div id="specialBanner" class="hidden gold-card rounded-xl px-5 py-2 text-center animate-pop">
+            <div id="specialBannerTitle" class="text-base sm:text-2xl font-black text-[#7f1d1d]">
+                お前は別格だ
+            </div>
+            <div id="specialBannerSub" class="font-mono-tech text-[11px] sm:text-xs font-bold text-[#713f12]">
+                JUST 5.0mm // ERROR 0.0mm
+            </div>
+        </div>
+    </div>
+
+    <!-- Minimalist In-Game HUD -->
+    <div id="hudLayer" class="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-3 sm:p-5 opacity-0 transition-opacity duration-200">
+        <!-- Top Row -->
+        <div class="flex justify-between items-start gap-2">
+            <!-- Top-Left Directive -->
+            <div class="craft-card rounded-lg px-4 py-2">
+                <span class="text-base sm:text-xl font-black tracking-wider">
+                    <span class="text-[#b91c1c]">5mm上</span>を撃て！
+                </span>
+            </div>
+
+            <!-- Top-Right Streak & Toggles -->
+            <div class="flex flex-col items-end gap-1.5 pointer-events-auto">
+                <div id="streakCard" class="craft-card rounded-lg px-3.5 py-1.5 font-mono-tech text-sm sm:text-base font-bold">
+                    STREAK: <span id="streakCount" class="text-[#b91c1c] text-lg sm:text-xl">0</span>
+                </div>
+                <button id="bgmBtn" type="button" class="craft-card rounded-lg px-3 py-1.5 font-mono-tech text-xs font-bold active:scale-95 transition">
+                    🔊 BGM: ON
+                </button>
+                <button id="hudModeBtn" type="button" class="hidden rounded-lg px-3 py-1.5 font-mono-tech text-xs font-bold border border-emerald-400 bg-emerald-950/90 text-emerald-300 shadow active:scale-95 transition">
+                    👁️ NORMAL
+                </button>
+            </div>
+        </div>
+
+        <!-- Bottom Controls -->
+        <div class="flex flex-col items-center gap-2 mb-1">
+            <!-- F-Mode Gauge -->
+            <div class="craft-card rounded-lg px-3 py-1.5 w-64 sm:w-72">
+                <div class="flex justify-between font-mono-tech text-[11px] font-bold mb-1">
+                    <span id="fModeStatusLabel">F-MODE (3.0s)</span>
+                    <span id="fModeTimeLabel" class="text-[#0369a1]">3.0s</span>
+                </div>
+                <div class="w-full h-2 bg-black/25 rounded overflow-hidden">
+                    <div id="fModeGaugeBar" class="h-full bg-[#0284c7] transition-all duration-75" style="width: 100%;"></div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center gap-3 sm:gap-4 pointer-events-auto">
+                <button id="fModeBtn" type="button" class="fmode-btn px-4 sm:px-5 py-3 rounded-xl font-bold text-xs sm:text-sm tracking-wider active:scale-95 transition">
+                    🔥 F-MODE
+                </button>
+                <button id="fireBtn" type="button" class="fire-btn px-6 sm:px-8 py-3 rounded-xl text-white font-black text-sm sm:text-base tracking-widest transition">
+                    🎯 発射
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Frameless Upper-Half Result Overlay -->
+    <div id="resultBar" class="hidden fixed inset-0 z-30 pointer-events-none">
+        <div class="fixed inset-x-0 top-8 sm:top-10 flex flex-col items-center text-center px-4">
+            <!-- Step 1: Status + Measurement + Error -->
+            <div id="resStep1" class="opacity-0 font-mono-tech text-base sm:text-2xl font-bold tracking-wider text-outline-dark">
+                TOO HIGH! +8.4mm（誤差3.4mm）
+            </div>
+
+            <!-- Step 2: Large 1-Line Headline -->
+            <div id="resStep2" class="opacity-0 mt-1.5 sm:mt-2.5 text-4xl sm:text-6xl font-black tracking-widest text-white text-outline-dark whitespace-nowrap">
+                ビビりすぎ
+            </div>
+
+            <!-- Step 3: Action Buttons directly below Headline (Retry + X Share) -->
+            <div id="resStep3" class="opacity-0 mt-4 sm:mt-5 flex flex-wrap items-center justify-center gap-3 sm:gap-4 pointer-events-none">
+                <button id="nextBtn" type="button" class="fire-btn px-6 sm:px-8 py-2.5 sm:py-3 rounded-2xl text-white font-black text-base sm:text-lg tracking-widest transition">
+                    再挑戦 ↻
+                </button>
+                <button id="shareBtn" type="button" class="share-btn px-5 sm:px-7 py-2.5 sm:py-3 rounded-2xl text-white font-black text-base sm:text-lg tracking-wider transition flex items-center gap-2">
+                    <span class="font-mono-tech text-lg sm:text-xl">𝕏</span>
+                    <span>画像シェア</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fallback Image Share Modal (For Desktop / Sandbox Preview) -->
+    <div id="shareModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex flex-col items-center justify-center p-4">
+        <div class="bg-[#18181b] border-2 border-zinc-600 rounded-2xl max-w-md w-full p-4 flex flex-col items-center text-center shadow-2xl">
+            <div class="text-xs font-mono-tech text-zinc-400 mb-2">SHARE SNAPSHOT // 長押しまたは保存してXへ添付</div>
+            <img id="sharePreviewImg" alt="結果画像" class="w-full max-h-[52vh] object-contain rounded-xl border border-zinc-700 bg-black" />
+            <div id="shareStatusMsg" class="text-xs text-emerald-400 font-bold mt-2.5 min-h-[1.25rem]"></div>
+            <div class="flex flex-wrap items-center justify-center gap-2.5 mt-3 w-full">
+                <button id="copyShareTextBtn" type="button" class="px-4 py-2.5 rounded-xl bg-zinc-700 hover:bg-zinc-600 text-white font-bold text-xs sm:text-sm transition active:scale-95">
+                    📋 テキストコピー
+                </button>
+                <a id="openXIntentLink" href="https://x.com/intent/tweet" target="_blank" rel="noopener noreferrer" class="share-btn px-5 py-2.5 rounded-xl text-white font-black text-xs sm:text-sm flex items-center gap-1.5 transition">
+                    <span class="font-mono-tech">𝕏</span>
+                    <span>Xで投稿する</span>
+                </a>
+                <button id="closeShareModalBtn" type="button" class="px-4 py-2.5 rounded-xl bg-red-900/80 hover:bg-red-800 text-white font-bold text-xs sm:text-sm transition active:scale-95">
+                    閉じる
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas.getContext('2d');
+
+            const titleScreen = document.getElementById('titleScreen');
+            const titleModeContainer = document.getElementById('titleModeContainer');
+            const titleModeToggleBtn = document.getElementById('titleModeToggleBtn');
+            const hudLayer = document.getElementById('hudLayer');
+            const streakCard = document.getElementById('streakCard');
+            const streakCountEl = document.getElementById('streakCount');
+            const bgmBtn = document.getElementById('bgmBtn');
+            const hudModeBtn = document.getElementById('hudModeBtn');
+
+            const fModeBtn = document.getElementById('fModeBtn');
+            const fireBtn = document.getElementById('fireBtn');
+            const fModeGaugeBar = document.getElementById('fModeGaugeBar');
+            const fModeTimeLabel = document.getElementById('fModeTimeLabel');
+            const fModeStatusLabel = document.getElementById('fModeStatusLabel');
+
+            const aftermathBanner = document.getElementById('aftermathBanner');
+            const telemetryText = document.getElementById('telemetryText');
+            const specialBanner = document.getElementById('specialBanner');
+            const specialBannerTitle = document.getElementById('specialBannerTitle');
+            const specialBannerSub = document.getElementById('specialBannerSub');
+
+            const resultBar = document.getElementById('resultBar');
+            const resStep1 = document.getElementById('resStep1');
+            const resStep2 = document.getElementById('resStep2');
+            const resStep3 = document.getElementById('resStep3');
+            const nextBtn = document.getElementById('nextBtn');
+            const shareBtn = document.getElementById('shareBtn');
+            const shareModal = document.getElementById('shareModal');
+            const sharePreviewImg = document.getElementById('sharePreviewImg');
+            const shareStatusMsg = document.getElementById('shareStatusMsg');
+            const copyShareTextBtn = document.getElementById('copyShareTextBtn');
+            const openXIntentLink = document.getElementById('openXIntentLink');
+            const closeShareModalBtn = document.getElementById('closeShareModalBtn');
+
+            let resultSeqTimers = [];
+            let cachedShareBlob = null;
+            let cachedShareDataUrl = '';
+            let cachedShareText = '';
+
+            const CFG = {
+                pxPerMm: 5.8,
+                aimZoom: 2.45,
+                focusOffsetY: 32,
+                hairLen: 44
+            };
+
+            let storedNVUnlocked = false;
+            try {
+                storedNVUnlocked = localStorage.getItem('5mm_nv_unlocked') === '1';
+            } catch (e) {}
+
+            const state = {
+                phase: 'TITLE', // TITLE | ZOOM | AIM | FLIGHT | AFTERMATH | RESULT
+                width: window.innerWidth || 800,
+                height: window.innerHeight || 600,
+                dpr: Math.min(window.devicePixelRatio || 1, 2),
+                time: 0,
+                phaseTimer: 0,
+                zoom: 0.55,
+
+                streak: 0,
+                goldUnlocked: false,
+                nvUnlocked: storedNVUnlocked,
+                nightVision: false,
+                bgmOn: true,
+
+                pointerId: null,
+                targetScreenX: 400,
+                targetScreenY: 250,
+                scopeX: 400,
+                scopeY: 250,
+                swayX: 0,
+                swayY: 0,
+
+                fActive: false,
+                fUsed: false,
+                fTime: 3.0,
+
+                wind: 1.2,
+                headX: 400,
+                headTopY: 350,
+                hairAngle: 0.06,
+                hairVel: 0,
+                hairShake: 0,
+                hairSinged: false,
+                glassTilt: 0,
+                bump: null,
+
+                bullet: null,
+                rings: [],
+                particles: [],
+                clouds: [],
+                shake: 0,
+                flash: 0,
+                lastOutcome: null
+            };
+
+            // Procedural Skin Texture
+            let skinPattern = null;
+            function buildSkinPattern() {
+                const off = document.createElement('canvas');
+                off.width = 96;
+                off.height = 96;
+                const octx = off.getContext('2d');
+                octx.fillStyle = '#e6b492';
+                octx.fillRect(0, 0, 96, 96);
+                for (let i = 0; i < 180; i++) {
+                    octx.fillStyle = i % 2 === 0 ? 'rgba(140,80,50,0.12)' : 'rgba(255,235,215,0.14)';
+                    octx.beginPath();
+                    octx.arc(Math.random() * 96, Math.random() * 96, 0.8 + Math.random(), 0, Math.PI * 2);
+                    octx.fill();
+                }
+                skinPattern = ctx.createPattern(off, 'repeat');
+            }
+
+            // ==========================================
+            // WEB AUDIO API (BGM & SFX)
+            // ==========================================
+            let audioCtx = null;
+            let bgmGain = null;
+            let bgmOsc1 = null;
+            let bgmOsc2 = null;
+            let bgmTimer = null;
+            let bgmStep = 0;
+
+            function ensureAudio() {
+                if (!audioCtx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) audioCtx = new AC();
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
+            }
+
+            function startBGM() {
+                ensureAudio();
+                if (!audioCtx || !state.bgmOn) return;
+                stopBGM(true);
+                try {
+                    const now = audioCtx.currentTime;
+                    bgmGain = audioCtx.createGain();
+                    bgmGain.gain.setValueAtTime(0.001, now);
+                    bgmGain.gain.exponentialRampToValueAtTime(0.24, now + 0.6);
+                    bgmGain.connect(audioCtx.destination);
+
+                    const filter = audioCtx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(185, now);
+                    filter.connect(bgmGain);
+
+                    bgmOsc1 = audioCtx.createOscillator();
+                    bgmOsc1.type = 'sawtooth';
+                    bgmOsc1.frequency.setValueAtTime(36.71, now);
+                    const g1 = audioCtx.createGain();
+                    g1.gain.setValueAtTime(0.3, now);
+                    bgmOsc1.connect(g1);
+                    g1.connect(filter);
+                    bgmOsc1.start(now);
+
+                    bgmOsc2 = audioCtx.createOscillator();
+                    bgmOsc2.type = 'triangle';
+                    bgmOsc2.frequency.setValueAtTime(55.0, now);
+                    const g2 = audioCtx.createGain();
+                    g2.gain.setValueAtTime(0.24, now);
+                    bgmOsc2.connect(g2);
+                    g2.connect(filter);
+                    bgmOsc2.start(now);
+
+                    bgmStep = 0;
+                    bgmTimer = setInterval(() => {
+                        if (!audioCtx || !bgmGain || !state.bgmOn) return;
+                        const t = audioCtx.currentTime;
+                        const mod = bgmStep % 4;
+                        if (mod === 0 || mod === 1) {
+                            const hb = audioCtx.createOscillator();
+                            const hbg = audioCtx.createGain();
+                            hb.type = 'sine';
+                            hb.frequency.setValueAtTime(mod === 0 ? 66 : 54, t);
+                            hb.frequency.exponentialRampToValueAtTime(28, t + 0.15);
+                            hbg.gain.setValueAtTime(mod === 0 ? 0.48 : 0.32, t);
+                            hbg.gain.exponentialRampToValueAtTime(0.004, t + 0.17);
+                            hb.connect(hbg);
+                            hbg.connect(bgmGain);
+                            hb.start(t);
+                            hb.stop(t + 0.18);
+                        }
+                        if (state.goldUnlocked && mod === 2) {
+                            const ping = audioCtx.createOscillator();
+                            const pg = audioCtx.createGain();
+                            ping.type = 'sine';
+                            ping.frequency.setValueAtTime(880, t);
+                            pg.gain.setValueAtTime(0.08, t);
+                            pg.gain.exponentialRampToValueAtTime(0.002, t + 0.12);
+                            ping.connect(pg);
+                            pg.connect(bgmGain);
+                            ping.start(t);
+                            ping.stop(t + 0.13);
+                        }
+                        bgmStep++;
+                    }, 320);
+                } catch (e) {}
+            }
+
+            function stopBGM(immediate) {
+                if (bgmTimer) {
+                    clearInterval(bgmTimer);
+                    bgmTimer = null;
+                }
+                if (!audioCtx) return;
+                try {
+                    const now = audioCtx.currentTime;
+                    if (bgmGain) {
+                        bgmGain.gain.cancelScheduledValues(now);
+                        bgmGain.gain.setValueAtTime(0.0001, now);
+                    }
+                    if (bgmOsc1) { try { bgmOsc1.stop(); } catch (e) {} bgmOsc1 = null; }
+                    if (bgmOsc2) { try { bgmOsc2.stop(); } catch (e) {} bgmOsc2 = null; }
+                } catch (e) {}
+            }
+
+            function playGunshot(isGold) {
+                if (!audioCtx) return;
+                try {
+                    const now = audioCtx.currentTime;
+                    const len = Math.floor(audioCtx.sampleRate * (isGold ? 0.65 : 0.48));
+                    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+                    const ch = buf.getChannelData(0);
+                    for (let i = 0; i < len; i++) {
+                        ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * (isGold ? 0.12 : 0.08)));
+                    }
+                    const src = audioCtx.createBufferSource();
+                    src.buffer = buf;
+
+                    const flt = audioCtx.createBiquadFilter();
+                    flt.type = 'lowpass';
+                    flt.frequency.setValueAtTime(isGold ? 3200 : 2200, now);
+                    flt.frequency.exponentialRampToValueAtTime(140, now + 0.45);
+
+                    const g = audioCtx.createGain();
+                    g.gain.setValueAtTime(isGold ? 0.95 : 0.78, now);
+                    g.gain.exponentialRampToValueAtTime(0.01, now + 0.52);
+
+                    src.connect(flt);
+                    flt.connect(g);
+                    g.connect(audioCtx.destination);
+                    src.start(now);
+
+                    const sub = audioCtx.createOscillator();
+                    const sg = audioCtx.createGain();
+                    sub.type = 'sine';
+                    sub.frequency.setValueAtTime(isGold ? 180 : 140, now);
+                    sub.frequency.exponentialRampToValueAtTime(28, now + 0.28);
+                    sg.gain.setValueAtTime(0.85, now);
+                    sg.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    sub.connect(sg);
+                    sg.connect(audioCtx.destination);
+                    sub.start(now);
+                    sub.stop(now + 0.32);
+                } catch (e) {}
+            }
+
+            function playSfxTone(freqs, dur) {
+                if (!audioCtx) return;
+                try {
+                    const now = audioCtx.currentTime;
+                    freqs.forEach((f, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(f, now + idx * 0.055);
+                        g.gain.setValueAtTime(0.22, now + idx * 0.055);
+                        g.gain.exponentialRampToValueAtTime(0.004, now + idx * 0.055 + dur);
+                        osc.connect(g);
+                        g.connect(audioCtx.destination);
+                        osc.start(now + idx * 0.055);
+                        osc.stop(now + idx * 0.055 + dur + 0.02);
+                    });
+                } catch (e) {}
+            }
+
+            // ==========================================
+            // RESIZE & HELPERS
+            // ==========================================
+            function handleResize() {
+                state.width = window.innerWidth || 800;
+                state.height = window.innerHeight || 600;
+                state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = Math.floor(state.width * state.dpr);
+                canvas.height = Math.floor(state.height * state.dpr);
+                state.headX = state.width * 0.5;
+                state.headTopY = state.height * 0.56 + 35;
+            }
+
+            function syncModeUI() {
+                if (state.nvUnlocked) {
+                    titleModeContainer.classList.remove('hidden');
+                    hudModeBtn.classList.remove('hidden');
+                }
+                const label = state.nightVision ? '👁️ NIGHT VISION' : '👁️ NORMAL';
+                titleModeToggleBtn.textContent = 'MODE: ' + (state.nightVision ? 'NIGHT VISION' : 'NORMAL');
+                hudModeBtn.textContent = label;
+
+                if (state.nightVision) {
+                    titleModeToggleBtn.className = 'px-5 py-2.5 rounded-full font-mono-tech text-xs sm:text-sm font-bold tracking-wider border-2 border-emerald-400 bg-emerald-600 text-black shadow-[0_0_24px_rgba(16,185,129,0.85)] active:scale-95 transition';
+                    hudModeBtn.className = 'rounded-lg px-3 py-1.5 font-mono-tech text-xs font-bold border border-emerald-300 bg-emerald-500 text-black shadow active:scale-95 transition';
+                } else {
+                    titleModeToggleBtn.className = 'px-5 py-2.5 rounded-full font-mono-tech text-xs sm:text-sm font-bold tracking-wider border-2 border-emerald-400 bg-emerald-950/90 text-emerald-300 shadow-[0_0_20px_rgba(16,185,129,0.5)] active:scale-95 transition';
+                    hudModeBtn.className = 'rounded-lg px-3 py-1.5 font-mono-tech text-xs font-bold border border-emerald-400 bg-emerald-950/90 text-emerald-300 shadow active:scale-95 transition';
+                }
+            }
+
+            function syncGoldUI() {
+                state.goldUnlocked = state.streak >= 5;
+                streakCountEl.textContent = state.streak;
+                if (state.goldUnlocked) {
+                    streakCard.className = 'gold-card rounded-lg px-3.5 py-1.5 font-mono-tech text-sm sm:text-base font-bold';
+                } else {
+                    streakCard.className = 'craft-card rounded-lg px-3.5 py-1.5 font-mono-tech text-sm sm:text-base font-bold';
+                }
+            }
+
+            function spawnClouds() {
+                state.clouds = [];
+                if (state.streak < 5) return;
+                const count = Math.min(8, 3 + Math.floor((state.streak - 5) * 0.7));
+                const cx = state.headX;
+                const hairMidY = state.headTopY - CFG.hairLen * 0.5;
+                for (let i = 0; i < count; i++) {
+                    const dir = i % 2 === 0 ? 1 : -1;
+                    const rx = 62 + Math.random() * 44;
+                    const ry = 26 + Math.random() * 14;
+                    const startX = cx + (Math.random() - 0.5) * 260;
+                    const bandY = hairMidY + (Math.random() - 0.5) * 44;
+                    const speed = dir * (48 + Math.random() * 42 + Math.min(45, (state.streak - 5) * 6));
+                    const puffs = [];
+                    const puffCount = 5 + Math.floor(Math.random() * 3);
+                    for (let p = 0; p < puffCount; p++) {
+                        puffs.push({
+                            ox: ((p / (puffCount - 1)) - 0.5) * rx * 1.35,
+                            oy: (Math.random() - 0.5) * ry * 0.65,
+                            r: ry * (0.72 + Math.random() * 0.36)
+                        });
+                    }
+                    state.clouds.push({ x: startX, y: bandY, rx, ry, vx: speed, puffs });
+                }
+            }
+
+            function startRound(skipZoom) {
+                ensureAudio();
+                handleResize();
+                syncGoldUI();
+                syncModeUI();
+                spawnClouds();
+
+                state.pointerId = null;
+                state.fActive = false;
+                state.fUsed = false;
+                state.fTime = 3.0;
+
+                if (state.nightVision) {
+                    fModeBtn.disabled = true;
+                    fModeBtn.classList.remove('is-active');
+                    fModeBtn.textContent = '🔒 F-MODE 封印';
+                    fModeStatusLabel.textContent = 'NV MODE: LOCKED';
+                    fModeTimeLabel.textContent = 'OFF';
+                    fModeGaugeBar.style.width = '0%';
+                } else {
+                    fModeBtn.disabled = false;
+                    fModeBtn.classList.remove('is-active');
+                    fModeBtn.textContent = '🔥 F-MODE';
+                    fModeStatusLabel.textContent = 'F-MODE (3.0s)';
+                    fModeTimeLabel.textContent = '3.0s';
+                    fModeGaugeBar.style.width = '100%';
+                }
+
+                state.targetScreenX = state.width * 0.5 + (Math.random() - 0.5) * 40;
+                state.targetScreenY = state.height * 0.36;
+                state.scopeX = state.targetScreenX;
+                state.scopeY = state.targetScreenY;
+
+                state.wind = (Math.random() > 0.4 ? 1 : -1) * (1.0 + Math.min(1.6, state.streak * 0.18));
+                state.hairAngle = 0.06;
+                state.hairVel = 0;
+                state.hairShake = 0;
+                state.hairSinged = false;
+                state.glassTilt = 0;
+                state.bump = null;
+                state.bullet = null;
+                state.rings = [];
+                state.particles = [];
+                state.shake = 0;
+                state.flash = 0;
+
+                titleScreen.classList.add('hidden');
+                resultBar.classList.add('hidden');
+                shareModal.classList.add('hidden');
+                cachedShareBlob = null;
+                cachedShareDataUrl = '';
+                resultSeqTimers.forEach(id => clearTimeout(id));
+                resultSeqTimers = [];
+                resStep1.className = 'opacity-0 font-mono-tech text-base sm:text-2xl font-bold tracking-wider text-outline-dark';
+                resStep2.className = 'opacity-0 mt-1.5 sm:mt-2.5 text-4xl sm:text-6xl font-black tracking-widest text-white text-outline-dark whitespace-nowrap';
+                resStep3.className = 'opacity-0 mt-4 sm:mt-5 flex flex-wrap items-center justify-center gap-3 sm:gap-4 pointer-events-none';
+                aftermathBanner.classList.add('hidden');
+                specialBanner.classList.add('hidden');
+
+                if (skipZoom) {
+                    state.phase = 'AIM';
+                    state.zoom = CFG.aimZoom;
+                    hudLayer.classList.remove('opacity-0');
+                } else {
+                    state.phase = 'ZOOM';
+                    state.phaseTimer = 0;
+                    state.zoom = 0.52;
+                    hudLayer.classList.add('opacity-0');
+                    playSfxTone([220, 330, 440], 0.35);
+                }
+
+                if (state.bgmOn) startBGM();
+            }
+
+            function screenToWorld(sx, sy) {
+                const fx = state.width * 0.5;
+                const fy = state.height * 0.5 + CFG.focusOffsetY;
+                return {
+                    x: fx + (sx - fx) / state.zoom,
+                    y: fy + (sy - fy) / state.zoom
+                };
+            }
+
+            function triggerFMode() {
+                if (state.phase !== 'AIM' || state.nightVision || state.fActive || state.fUsed) return;
+                ensureAudio();
+                playSfxTone([440, 660, 880, 1320], 0.28);
+                state.fActive = true;
+                state.fUsed = true;
+                state.fTime = 3.0;
+                fModeBtn.disabled = true;
+                fModeBtn.classList.add('is-active');
+                fModeBtn.textContent = '⚡ F-MODE 中';
+            }
+
+            function shoot() {
+                if (state.phase !== 'AIM') return;
+                ensureAudio();
+                stopBGM(true);
+                playGunshot(state.goldUnlocked);
+
+                state.fActive = false;
+                fModeBtn.classList.remove('is-active');
+
+                const aimSx = state.scopeX + state.swayX;
+                const aimSy = state.scopeY + state.swayY;
+                const worldPt = screenToWorld(aimSx, aimSy);
+                const startPt = screenToWorld(state.width * 0.5, state.height * 0.94);
+
+                const tipY = state.headTopY - CFG.hairLen;
+                const mmAbove = (tipY - worldPt.y) / CFG.pxPerMm;
+
+                state.phase = 'FLIGHT';
+                state.shake = state.goldUnlocked ? 18 : 13;
+                state.flash = state.goldUnlocked ? 0.8 : 0.6;
+
+                state.bullet = {
+                    startX: startPt.x,
+                    startY: startPt.y,
+                    x: worldPt.x,
+                    y: worldPt.y,
+                    tipY: tipY,
+                    mm: mmAbove,
+                    t: 0,
+                    dur: 0.34
+                };
+            }
+
+            function evaluateBulletPass() {
+                const b = state.bullet;
+                const mm = b.mm;
+                const displayMm = Number(mm.toFixed(1));
+                const diff = Math.abs(displayMm - 5.0);
+
+                const isJust5 = (displayMm === 5.0);
+                const isClear = (mm >= 4.5 && mm <= 5.5);
+
+                const dx = (b.x - state.headX) / 104;
+                const dy = (b.y - (state.headTopY + 115)) / 115;
+                const hitHead = (b.y >= state.headTopY && (dx * dx + dy * dy) <= 1.05);
+
+                const ringColor = state.nightVision
+                    ? 'rgba(52, 211, 153,'
+                    : (state.goldUnlocked || isJust5 ? 'rgba(250, 204, 21,' : (isClear ? 'rgba(34, 197, 94,' : 'rgba(239, 68, 68,'));
+
+                const ringCount = isJust5 ? 3 : 1;
+                for (let i = 0; i < ringCount; i++) {
+                    state.rings.push({
+                        x: b.x,
+                        y: b.y,
+                        r: 8 + i * 16,
+                        maxR: isJust5 ? 210 + i * 40 : 130,
+                        alpha: 0.95,
+                        color: ringColor
+                    });
+                }
+
+                let unlocked5Reward = false;
+                let unlocked10Reward = false;
+
+                if (isClear) {
+                    state.streak += 1;
+                    if (state.streak === 5) unlocked5Reward = true;
+                    if (state.streak === 10 && !state.nvUnlocked) {
+                        state.nvUnlocked = true;
+                        unlocked10Reward = true;
+                        try { localStorage.setItem('5mm_nv_unlocked', '1'); } catch (e) {}
+                    }
+                    syncGoldUI();
+                    syncModeUI();
+
+                    state.hairShake = isJust5 ? 1.8 : 1.0;
+                    state.hairVel = (state.wind >= 0 ? 1 : -1) * (isJust5 ? 50 : 32);
+                    state.glassTilt = isJust5 ? 0.22 : 0.14;
+
+                    for (let i = 0; i < (isJust5 ? 45 : 18); i++) {
+                        const ang = Math.random() * Math.PI * 2;
+                        const spd = 80 + Math.random() * 240;
+                        state.particles.push({
+                            x: isJust5 ? b.x : state.headX + (Math.random() - 0.5) * 80,
+                            y: isJust5 ? b.y : state.headTopY + 15,
+                            vx: Math.cos(ang) * spd,
+                            vy: Math.sin(ang) * spd - 80,
+                            size: isJust5 ? 4 : 2.8,
+                            alpha: 1.0,
+                            gold: isJust5 || unlocked5Reward || unlocked10Reward
+                        });
+                    }
+                } else {
+                    state.streak = 0;
+                    syncGoldUI();
+                    if (hitHead) {
+                        state.glassTilt = -0.22;
+                        const bx = Math.max(state.headX - 92, Math.min(state.headX + 92, b.x));
+                        const by = Math.max(state.headTopY, Math.min(state.headTopY + 80, b.y));
+                        state.bump = {
+                            x: bx,
+                            y: by,
+                            p: 0,
+                            ang: Math.atan2(by - (state.headTopY + 120), bx - state.headX) + Math.PI * 0.5
+                        };
+                        state.hairVel = 36;
+                    } else if (mm < 4.5) {
+                        state.hairSinged = true;
+                        state.hairShake = 1.2;
+                        state.hairVel = 40;
+                    }
+                }
+
+                let badge = 'FAILED';
+                let headline = '';
+
+                if (unlocked10Reward) {
+                    badge = '10 STREAK UNLOCK!';
+                    headline = '暗視スコープ解放！';
+                } else if (unlocked5Reward) {
+                    badge = '5 STREAK UPGRADE!';
+                    headline = '黄金装備＆濃霧解禁！';
+                } else if (isJust5) {
+                    badge = 'GODLIKE!';
+                    headline = 'お前は別格だ';
+                } else if (isClear) {
+                    badge = 'CLEAR!';
+                    headline = '凄腕だ！';
+                } else if (hitHead) {
+                    badge = 'DIRECT HIT!';
+                    headline = '謝ったら？';
+                } else if (mm < 4.5) {
+                    badge = 'TOO CLOSE!';
+                    headline = '殺す気？';
+                } else {
+                    badge = 'TOO HIGH!';
+                    headline = 'ビビりすぎ';
+                }
+
+                state.lastOutcome = {
+                    isClear,
+                    isJust5,
+                    unlocked5Reward,
+                    unlocked10Reward,
+                    mm,
+                    diff,
+                    badge,
+                    headline,
+                    streak: state.streak,
+                    nightVision: state.nightVision
+                };
+
+                state.phase = 'AFTERMATH';
+                state.phaseTimer = 0;
+                hudLayer.classList.add('opacity-0');
+                aftermathBanner.classList.remove('hidden');
+                telemetryText.textContent = `${mm >= 0 ? '+' : ''}${mm.toFixed(1)} mm（誤差 ${diff.toFixed(1)}mm）`;
+
+                if (unlocked10Reward || unlocked5Reward || isJust5) {
+                    specialBanner.classList.remove('hidden');
+                    specialBannerTitle.textContent = headline;
+                    specialBannerSub.textContent = unlocked10Reward
+                        ? 'SECRET NIGHT VISION MODE UNLOCKED'
+                        : (unlocked5Reward ? 'GOLD SCOPE & DENSE CLOUDS ACTIVE' : 'JUST 5.0mm // ERROR 0.0mm');
+                    playSfxTone([523.25, 659.25, 783.99, 1046.5, 1318.5], 0.42);
+                } else if (isClear) {
+                    specialBanner.classList.add('hidden');
+                    playSfxTone([523.25, 659.25, 783.99, 1046.5], 0.35);
+                } else {
+                    specialBanner.classList.add('hidden');
+                    playSfxTone([240, 200, 165], 0.32);
+                }
+            }
+
+            function revealResultCard() {
+                state.phase = 'RESULT';
+                aftermathBanner.classList.add('hidden');
+                const o = state.lastOutcome;
+
+                const signMm = `${o.mm >= 0 ? '+' : ''}${o.mm.toFixed(1)}mm`;
+                const errStr = o.isJust5 ? '誤差0.0mm' : `誤差${o.diff.toFixed(1)}mm`;
+                resStep1.textContent = `${o.badge} ${signMm}（${errStr}）`;
+
+                if (o.isJust5 || o.unlocked5Reward || o.unlocked10Reward) {
+                    resStep1.className = 'opacity-0 font-mono-tech text-base sm:text-2xl font-bold tracking-wider text-outline-dark text-amber-300';
+                    resStep2.className = 'opacity-0 mt-1.5 sm:mt-2.5 text-4xl sm:text-6xl font-black tracking-widest text-amber-300 text-outline-dark whitespace-nowrap';
+                } else if (o.isClear) {
+                    resStep1.className = 'opacity-0 font-mono-tech text-base sm:text-2xl font-bold tracking-wider text-outline-dark text-emerald-400';
+                    resStep2.className = 'opacity-0 mt-1.5 sm:mt-2.5 text-4xl sm:text-6xl font-black tracking-widest text-white text-outline-dark whitespace-nowrap';
+                } else {
+                    resStep1.className = 'opacity-0 font-mono-tech text-base sm:text-2xl font-bold tracking-wider text-outline-dark text-red-400';
+                    resStep2.className = 'opacity-0 mt-1.5 sm:mt-2.5 text-4xl sm:text-6xl font-black tracking-widest text-white text-outline-dark whitespace-nowrap';
+                }
+
+                resStep2.textContent = o.headline;
+                nextBtn.textContent = '再挑戦 ↻';
+
+                resultBar.classList.remove('hidden');
+                resultSeqTimers.forEach(id => clearTimeout(id));
+                resultSeqTimers = [];
+
+                resultSeqTimers.push(setTimeout(() => {
+                    resStep1.classList.remove('opacity-0');
+                    resStep1.classList.add('animate-text-reveal');
+                }, 60));
+
+                resultSeqTimers.push(setTimeout(() => {
+                    resStep2.classList.remove('opacity-0');
+                    resStep2.classList.add('animate-headline-slam');
+                }, 480));
+
+                resultSeqTimers.push(setTimeout(() => {
+                    resStep3.classList.remove('opacity-0', 'pointer-events-none');
+                    resStep3.classList.add('animate-text-reveal', 'pointer-events-auto');
+                    prepareShareAssets();
+                }, 920));
+            }
+
+            function buildShareText() {
+                const o = state.lastOutcome;
+                if (!o) return '';
+                const signMm = `${o.mm >= 0 ? '+' : ''}${o.mm.toFixed(1)}mm`;
+                const errStr = o.isJust5 ? '誤差0.0mm' : `誤差${o.diff.toFixed(1)}mm`;
+                const modeTag = o.nightVision ? '【👁️暗視モード】' : '';
+
+                return [
+                    `【5mm上を撃て！】${modeTag}`,
+                    `結果：${signMm}（${errStr}）`,
+                    `『${o.headline}』`,
+                    `連続記録：${o.streak} STREAK`,
+                    `#5mm上を撃て`
+                ].join('\n');
+            }
+
+            function prepareShareAssets() {
+                cachedShareText = buildShareText();
+                const snap = document.createElement('canvas');
+                snap.width = canvas.width;
+                snap.height = canvas.height;
+                const sctx = snap.getContext('2d');
+
+                sctx.drawImage(canvas, 0, 0);
+
+                const o = state.lastOutcome;
+                if (o) {
+                    const w = snap.width;
+                    const h = snap.height;
+                    const scale = state.dpr;
+                    const signMm = `${o.mm >= 0 ? '+' : ''}${o.mm.toFixed(1)}mm`;
+                    const errStr = o.isJust5 ? '誤差0.0mm' : `誤差${o.diff.toFixed(1)}mm`;
+
+                    sctx.save();
+                    sctx.textAlign = 'center';
+                    sctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
+                    sctx.shadowBlur = 14 * scale;
+                    sctx.shadowOffsetY = 3 * scale;
+
+                    sctx.font = `bold ${Math.round(22 * scale)}px "Courier Prime", monospace`;
+                    sctx.fillStyle = (o.isJust5 || o.unlocked5Reward || o.unlocked10Reward)
+                        ? '#fcd34d'
+                        : (o.isClear ? '#6ee7b7' : '#f87171');
+                    sctx.fillText(`${o.badge} ${signMm}（${errStr}）`, w * 0.5, 52 * scale);
+
+                    sctx.font = `900 ${Math.round(46 * scale)}px "Noto Serif JP", serif`;
+                    sctx.fillStyle = (o.isJust5 || o.unlocked5Reward || o.unlocked10Reward)
+                        ? '#fde047'
+                        : '#ffffff';
+                    sctx.fillText(o.headline, w * 0.5, 112 * scale);
+
+                    sctx.font = `bold ${Math.round(16 * scale)}px "Courier Prime", monospace`;
+                    sctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                    sctx.fillText(`5mm上を撃て！ // ${o.streak} STREAK`, w * 0.5, h - 24 * scale);
+                    sctx.restore();
+                }
+
+                try {
+                    cachedShareDataUrl = snap.toDataURL('image/png');
+                } catch (e) {}
+
+                snap.toBlob((blob) => {
+                    cachedShareBlob = blob;
+                }, 'image/png');
+            }
+
+            async function shareToX() {
+                if (!state.lastOutcome) return;
+                if (!cachedShareDataUrl) {
+                    prepareShareAssets();
+                }
+
+                const text = cachedShareText || buildShareText();
+
+                if (cachedShareBlob && navigator.share) {
+                    try {
+                        const file = new File([cachedShareBlob], '5mm_above_result.png', { type: 'image/png' });
+                        if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+                            await navigator.share({
+                                text: text,
+                                files: [file]
+                            });
+                            return;
+                        }
+                    } catch (e) {
+                        if (e && e.name === 'AbortError') return;
+                    }
+                }
+
+                if (cachedShareDataUrl) {
+                    sharePreviewImg.src = cachedShareDataUrl;
+                }
+                openXIntentLink.href = 'https://x.com/intent/tweet?text=' + encodeURIComponent(text);
+                shareStatusMsg.textContent = '';
+                shareModal.classList.remove('hidden');
+
+                if (cachedShareBlob) {
+                    try {
+                        const url = URL.createObjectURL(cachedShareBlob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = '5mm_above_result.png';
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        setTimeout(() => URL.revokeObjectURL(url), 3000);
+                        shareStatusMsg.textContent = '✓ 画像を保存しました！Xに添付して投稿できます';
+                    } catch (e) {}
+                }
+            }
+
+            // ==========================================
+            // UPDATE LOOP
+            // ==========================================
+            function update(dt) {
+                state.time += dt;
+                if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 42);
+                if (state.flash > 0) state.flash = Math.max(0, state.flash - dt * 2.6);
+
+                if (state.phase === 'ZOOM') {
+                    state.phaseTimer += dt;
+                    const p = Math.min(1, state.phaseTimer / 1.15);
+                    const ease = p * p * (3 - 2 * p);
+                    state.zoom = 0.52 + (CFG.aimZoom - 0.52) * ease;
+                    if (p >= 1) {
+                        state.zoom = CFG.aimZoom;
+                        state.phase = 'AIM';
+                        hudLayer.classList.remove('opacity-0');
+                    }
+                }
+
+                if (state.phase === 'AIM') {
+                    if (state.fActive) {
+                        state.fTime = Math.max(0, state.fTime - dt);
+                        fModeGaugeBar.style.width = `${(state.fTime / 3.0) * 100}%`;
+                        fModeTimeLabel.textContent = `${state.fTime.toFixed(1)}s`;
+                        if (state.fTime <= 0) {
+                            state.fActive = false;
+                            fModeBtn.classList.remove('is-active');
+                            fModeBtn.textContent = '🔥 F-MODE';
+                        }
+                    }
+
+                    state.scopeX += (state.targetScreenX - state.scopeX) * Math.min(1, dt * 16);
+                    state.scopeY += (state.targetScreenY - state.scopeY) * Math.min(1, dt * 16);
+
+                    if (state.fActive) {
+                        state.swayX = 0;
+                        state.swayY = 0;
+                    } else {
+                        const amp = (state.nightVision ? 15.0 : 12.0) + Math.min(6, state.streak * 0.7);
+                        state.swayX = Math.sin(state.time * 2.15) * amp + Math.sin(state.time * 3.9) * 3.0;
+                        state.swayY = Math.cos(state.time * 1.75) * (amp * 0.85) + Math.sin(state.time * 3.3) * 3.2;
+                    }
+                }
+
+                if (state.phase === 'FLIGHT' && state.bullet) {
+                    state.bullet.t += dt / state.bullet.dur;
+                    if (state.bullet.t >= 1) {
+                        state.bullet.t = 1;
+                        evaluateBulletPass();
+                    }
+                }
+
+                if (state.phase === 'AFTERMATH') {
+                    state.phaseTimer += dt;
+                    state.zoom += (0.62 - state.zoom) * Math.min(1, dt * 3.4);
+                    if (state.phaseTimer >= 2.2) {
+                        revealResultCard();
+                    }
+                }
+
+                // Hair spring physics
+                const targetAng = state.wind * 0.14 + Math.sin(state.time * 4.5) * 0.04;
+                const acc = (targetAng - state.hairAngle) * 38 - state.hairVel * 3.2;
+                state.hairVel += acc * dt;
+                state.hairAngle += state.hairVel * dt;
+                if (state.hairShake > 0) state.hairShake = Math.max(0, state.hairShake - dt * 0.85);
+                if (state.bump && state.bump.p < 1) state.bump.p = Math.min(1, state.bump.p + dt * 5);
+
+                for (let i = state.rings.length - 1; i >= 0; i--) {
+                    const r = state.rings[i];
+                    r.r += (r.maxR - r.r) * Math.min(1, dt * 7.5);
+                    r.alpha -= dt * 1.1;
+                    if (r.alpha <= 0) state.rings.splice(i, 1);
+                }
+
+                for (let i = state.particles.length - 1; i >= 0; i--) {
+                    const p = state.particles[i];
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.vy += 280 * dt;
+                    p.alpha -= dt * 0.65;
+                    if (p.alpha <= 0) state.particles.splice(i, 1);
+                }
+
+                // Drifting clouds (Streak >= 5)
+                if (state.clouds.length > 0) {
+                    const minX = state.headX - 240;
+                    const maxX = state.headX + 240;
+                    for (let i = 0; i < state.clouds.length; i++) {
+                        const c = state.clouds[i];
+                        c.x += c.vx * dt;
+                        if (c.vx > 0 && c.x - c.rx > maxX) {
+                            c.x = minX - c.rx;
+                        } else if (c.vx < 0 && c.x + c.rx < minX) {
+                            c.x = maxX + c.rx;
+                        }
+                    }
+                }
+            }
+
+            // ==========================================
+            // RENDER LOOP
+            // ==========================================
+            function drawCharacter() {
+                const cx = state.headX;
+                const topY = state.headTopY;
+                const isGold = state.goldUnlocked;
+
+                const bg = ctx.createRadialGradient(cx, topY - 30, 30, cx, topY + 60, Math.max(state.width, state.height) * 0.8);
+                bg.addColorStop(0, '#362a21');
+                bg.addColorStop(0.55, '#191310');
+                bg.addColorStop(1, '#080706');
+                ctx.fillStyle = bg;
+                ctx.fillRect(-state.width, -state.height, state.width * 3, state.height * 3);
+
+                // Suit & Tie
+                ctx.fillStyle = '#18181b';
+                ctx.beginPath();
+                ctx.ellipse(cx, topY + 340, 210, 110, 0, Math.PI, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#f4f4f5';
+                ctx.beginPath();
+                ctx.moveTo(cx - 48, topY + 245);
+                ctx.lineTo(cx + 48, topY + 245);
+                ctx.lineTo(cx + 28, topY + 330);
+                ctx.lineTo(cx - 28, topY + 330);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = isGold ? '#d97706' : '#991b1b';
+                ctx.beginPath();
+                ctx.moveTo(cx - 12, topY + 255);
+                ctx.lineTo(cx + 12, topY + 255);
+                ctx.lineTo(cx + 18, topY + 340);
+                ctx.lineTo(cx - 18, topY + 340);
+                ctx.closePath();
+                ctx.fill();
+
+                // Ears
+                ctx.fillStyle = '#d49b76';
+                ctx.beginPath();
+                ctx.ellipse(cx - 108, topY + 135, 18, 34, -0.1, 0, Math.PI * 2);
+                ctx.ellipse(cx + 108, topY + 135, 18, 34, 0.1, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Head
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(cx - 104, topY + 115);
+                ctx.bezierCurveTo(cx - 106, topY + 20, cx - 65, topY, cx, topY);
+                ctx.bezierCurveTo(cx + 65, topY, cx + 106, topY + 20, cx + 104, topY + 115);
+                ctx.bezierCurveTo(cx + 100, topY + 195, cx + 65, topY + 245, cx, topY + 248);
+                ctx.bezierCurveTo(cx - 65, topY + 245, cx - 100, topY + 195, cx - 104, topY + 115);
+                ctx.closePath();
+                if (skinPattern) {
+                    ctx.fillStyle = skinPattern;
+                    ctx.fill();
+                }
+                const shade = ctx.createRadialGradient(cx - 28, topY + 42, 12, cx, topY + 110, 155);
+                shade.addColorStop(0, 'rgba(255,244,232,0.55)');
+                shade.addColorStop(0.4, 'rgba(232,180,144,0.2)');
+                shade.addColorStop(0.85, 'rgba(135,76,46,0.55)');
+                shade.addColorStop(1, 'rgba(70,38,20,0.85)');
+                ctx.fillStyle = shade;
+                ctx.fill();
+                ctx.restore();
+
+                // Side hair
+                ctx.strokeStyle = '#27272a';
+                ctx.lineWidth = 2.2;
+                for (const s of [-1, 1]) {
+                    for (let i = 0; i < 6; i++) {
+                        ctx.beginPath();
+                        ctx.moveTo(cx + s * 102, topY + 95 + i * 7);
+                        ctx.quadraticCurveTo(cx + s * 114, topY + 100 + i * 7, cx + s * 110, topY + 112 + i * 7);
+                        ctx.stroke();
+                    }
+                }
+
+                // Eyebrows
+                ctx.strokeStyle = '#1f1916';
+                ctx.lineWidth = 6.5;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(cx - 72, topY + 96);
+                ctx.lineTo(cx - 22, topY + 105);
+                ctx.moveTo(cx + 72, topY + 96);
+                ctx.lineTo(cx + 22, topY + 105);
+                ctx.stroke();
+
+                // Sunglasses (Upgraded to Luxury Gold at 5+ Streak!)
+                ctx.save();
+                ctx.translate(cx, topY + 122);
+                ctx.rotate(state.glassTilt);
+
+                ctx.strokeStyle = isGold ? '#fde047' : '#d97706';
+                ctx.lineWidth = isGold ? 4.5 : 3.2;
+                ctx.beginPath();
+                ctx.moveTo(-18, -6); ctx.lineTo(18, -6);
+                ctx.moveTo(-14, 2); ctx.lineTo(14, 2);
+                ctx.stroke();
+
+                for (const s of [-1, 1]) {
+                    ctx.save();
+                    ctx.translate(s * 46, 4);
+                    ctx.beginPath();
+                    ctx.moveTo(-34, -14);
+                    ctx.quadraticCurveTo(0, -18, 32, -10);
+                    ctx.bezierCurveTo(36, 12, 22, 26, -4, 24);
+                    ctx.bezierCurveTo(-28, 22, -38, 6, -34, -14);
+                    ctx.closePath();
+
+                    const lg = ctx.createLinearGradient(-30, -15, 25, 25);
+                    if (isGold) {
+                        lg.addColorStop(0, '#451a03');
+                        lg.addColorStop(0.5, '#92400e');
+                        lg.addColorStop(1, '#f59e0b');
+                    } else {
+                        lg.addColorStop(0, '#09090b');
+                        lg.addColorStop(0.5, '#18181b');
+                        lg.addColorStop(1, '#27272a');
+                    }
+                    ctx.fillStyle = lg;
+                    ctx.fill();
+                    ctx.lineWidth = isGold ? 3.6 : 2.4;
+                    ctx.strokeStyle = isGold ? '#fef08a' : '#d97706';
+                    ctx.stroke();
+
+                    ctx.fillStyle = isGold ? 'rgba(254,240,138,0.34)' : 'rgba(255,255,255,0.2)';
+                    ctx.beginPath();
+                    ctx.moveTo(-22, -10);
+                    ctx.lineTo(-8, -11);
+                    ctx.lineTo(-18, 16);
+                    ctx.lineTo(-27, 14);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.restore();
+                }
+                ctx.restore();
+
+                // Nose & Mouth
+                ctx.strokeStyle = 'rgba(110,62,38,0.65)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(cx - 4, topY + 132);
+                ctx.lineTo(cx - 10, topY + 168);
+                ctx.quadraticCurveTo(cx, topY + 174, cx + 10, topY + 168);
+                ctx.stroke();
+
+                ctx.strokeStyle = '#5c2d1e';
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.moveTo(cx - 28, topY + 198);
+                ctx.quadraticCurveTo(cx, topY + 193, cx + 28, topY + 198);
+                ctx.stroke();
+
+                // Red Bump on Direct Hit
+                if (state.bump) {
+                    const bm = state.bump;
+                    ctx.save();
+                    ctx.translate(bm.x, bm.y);
+                    ctx.rotate(bm.ang);
+                    ctx.scale(bm.p, bm.p);
+                    const bg2 = ctx.createRadialGradient(-4, -12, 3, 0, -6, 26);
+                    bg2.addColorStop(0, '#fca5a5');
+                    bg2.addColorStop(0.4, '#ef4444');
+                    bg2.addColorStop(1, 'rgba(153,27,27,0)');
+                    ctx.fillStyle = bg2;
+                    ctx.beginPath();
+                    ctx.moveTo(-22, 4);
+                    ctx.bezierCurveTo(-22, -24, 22, -24, 22, 4);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // THE LAST SINGLE HAIR
+                const rx = cx;
+                const ry = topY + 2;
+                const bend = state.hairAngle + Math.sin(state.time * 36) * state.hairShake * 0.42;
+                const tx = rx + Math.sin(bend) * CFG.hairLen;
+                const ty = ry - Math.cos(bend) * CFG.hairLen;
+                const ctrlX = rx + Math.sin(bend * 0.45) * (CFG.hairLen * 0.52);
+                const ctrlY = ry - Math.cos(bend * 0.45) * (CFG.hairLen * 0.52);
+
+                ctx.fillStyle = 'rgba(110,62,38,0.5)';
+                ctx.beginPath();
+                ctx.ellipse(rx, ry, 4, 2, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = state.hairSinged ? '#44403c' : '#18181b';
+                ctx.lineWidth = 2.6;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(rx, ry);
+                if (state.hairSinged) {
+                    for (let s = 1; s <= 6; s++) {
+                        const f = s / 6;
+                        const zig = (s % 2 === 0 ? 1 : -1) * 5.2;
+                        ctx.lineTo(rx + Math.sin(bend) * (CFG.hairLen * 0.72 * f) + zig, ry - Math.cos(bend) * (CFG.hairLen * 0.72 * f));
+                    }
+                } else {
+                    ctx.quadraticCurveTo(ctrlX, ctrlY, tx, ty);
+                }
+                ctx.stroke();
+
+                if (!state.hairSinged) {
+                    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+                    ctx.lineWidth = 0.9;
+                    ctx.beginPath();
+                    ctx.moveTo(rx - 0.8, ry);
+                    ctx.quadraticCurveTo(ctrlX - 0.8, ctrlY, tx - 0.8, ty);
+                    ctx.stroke();
+                }
+
+                // Opaque Drifting Clouds obscuring the hair (Streak >= 5)
+                if (state.clouds.length > 0) {
+                    for (let i = 0; i < state.clouds.length; i++) {
+                        const c = state.clouds[i];
+                        ctx.save();
+                        ctx.translate(c.x, c.y);
+
+                        for (let p = 0; p < c.puffs.length; p++) {
+                            const pf = c.puffs[p];
+                            const pg = ctx.createRadialGradient(pf.ox, pf.oy - pf.r * 0.15, pf.r * 0.25, pf.ox, pf.oy, pf.r);
+                            pg.addColorStop(0, 'rgba(248, 250, 252, 1.0)');
+                            pg.addColorStop(0.68, 'rgba(226, 232, 240, 1.0)');
+                            pg.addColorStop(0.88, 'rgba(203, 213, 225, 0.96)');
+                            pg.addColorStop(1, 'rgba(203, 213, 225, 0)');
+                            ctx.fillStyle = pg;
+                            ctx.beginPath();
+                            ctx.arc(pf.ox, pf.oy, pf.r, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                        ctx.restore();
+                    }
+                }
+            }
+
+            function drawEffectsAndCaliper() {
+                const isGold = state.goldUnlocked;
+
+                state.rings.forEach(r => {
+                    ctx.strokeStyle = `${r.color} ${r.alpha})`;
+                    ctx.lineWidth = 3.5;
+                    ctx.beginPath();
+                    ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+                    ctx.stroke();
+                });
+
+                // 3D Perspective Bullet Flight (Front-to-Back)
+                if (state.phase === 'FLIGHT' && state.bullet) {
+                    const b = state.bullet;
+                    const t = b.t;
+                    const bx = b.startX + (b.x - b.startX) * t;
+                    const by = b.startY + (b.y - b.startY) * t;
+                    const scale = Math.max(0.16, (1.0 - t * 0.84) * 2.4);
+
+                    const trail = ctx.createLinearGradient(b.startX, b.startY, bx, by);
+                    trail.addColorStop(0, 'rgba(255, 255, 255, 0)');
+                    trail.addColorStop(1, isGold ? 'rgba(253, 224, 71, 0.7)' : 'rgba(255, 245, 210, 0.58)');
+                    ctx.strokeStyle = trail;
+                    ctx.lineWidth = 14 * scale;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(b.startX, b.startY);
+                    ctx.lineTo(bx, by);
+                    ctx.stroke();
+
+                    ctx.strokeStyle = isGold ? 'rgba(254, 240, 138, 0.5)' : 'rgba(255, 255, 255, 0.45)';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.ellipse(bx, by, 26 * scale, 14 * scale, 0, 0, Math.PI * 2);
+                    ctx.stroke();
+
+                    ctx.fillStyle = isGold ? '#f59e0b' : '#d97706';
+                    ctx.beginPath();
+                    ctx.arc(bx, by, 7 * scale, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = isGold ? '#fef9c3' : '#fef08a';
+                    ctx.beginPath();
+                    ctx.arc(bx, by, 3.5 * scale, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Vernier Caliper Measurement (Aftermath & Result)
+                if ((state.phase === 'AFTERMATH' || state.phase === 'RESULT') && state.bullet) {
+                    const b = state.bullet;
+                    const ok = (b.mm >= 4.5 && b.mm <= 5.5);
+                    const col = ok ? '#22c55e' : '#ef4444';
+                    const refY = b.tipY;
+                    const hitY = b.y;
+                    const gx = state.headX + 74;
+                    const topY = Math.min(refY, hitY);
+                    const botY = Math.max(refY, hitY);
+
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+                    ctx.setLineDash([4, 4]);
+                    ctx.lineWidth = 1.4;
+                    ctx.beginPath();
+                    ctx.moveTo(state.headX - 36, refY);
+                    ctx.lineTo(gx + 10, refY);
+                    ctx.stroke();
+
+                    ctx.strokeStyle = col;
+                    ctx.setLineDash([]);
+                    ctx.lineWidth = 1.8;
+                    ctx.beginPath();
+                    ctx.moveTo(b.x, hitY);
+                    ctx.lineTo(gx + 10, hitY);
+                    ctx.stroke();
+
+                    ctx.fillStyle = col;
+                    ctx.beginPath();
+                    ctx.arc(b.x, hitY, 4.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+
+                    ctx.fillStyle = 'rgba(24,24,27,0.88)';
+                    ctx.strokeStyle = '#a1a1aa';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.roundRect(gx - 4, Math.min(refY - 60, topY - 20), 16, Math.max(85, botY - topY + 45), 3);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = col;
+                    ctx.beginPath();
+                    ctx.moveTo(gx - 22, topY);
+                    ctx.lineTo(gx + 12, topY);
+                    ctx.lineTo(gx + 12, topY - 8);
+                    ctx.lineTo(gx - 8, topY - 8);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.moveTo(gx - 22, botY);
+                    ctx.lineTo(gx + 12, botY);
+                    ctx.lineTo(gx + 12, botY + 8);
+                    ctx.lineTo(gx - 8, botY + 8);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    const midY = (topY + botY) * 0.5;
+                    ctx.fillStyle = 'rgba(15,15,15,0.92)';
+                    ctx.strokeStyle = col;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.roundRect(gx + 22, midY - 14, 82, 28, 5);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = col;
+                    ctx.font = 'bold 14px "Courier Prime", monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(`${b.mm >= 0 ? '+' : ''}${b.mm.toFixed(1)}mm`, gx + 63, midY + 5);
+                    ctx.restore();
+                }
+
+                state.particles.forEach(p => {
+                    ctx.fillStyle = p.gold ? `rgba(253,224,71,${p.alpha})` : `rgba(186,230,253,${p.alpha})`;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            }
+
+            function drawScopeAndNightVision() {
+                if (state.nightVision) {
+                    ctx.save();
+                    ctx.fillStyle = 'rgba(6, 78, 59, 0.36)';
+                    ctx.fillRect(0, 0, state.width, state.height);
+
+                    ctx.fillStyle = 'rgba(0, 20, 10, 0.25)';
+                    for (let y = 0; y < state.height; y += 4) {
+                        ctx.fillRect(0, y, state.width, 1.5);
+                    }
+
+                    const nvGrad = ctx.createRadialGradient(
+                        state.width * 0.5, state.height * 0.5, Math.min(state.width, state.height) * 0.18,
+                        state.width * 0.5, state.height * 0.5, Math.max(state.width, state.height) * 0.65
+                    );
+                    nvGrad.addColorStop(0, 'rgba(16, 185, 129, 0.05)');
+                    nvGrad.addColorStop(1, 'rgba(2, 12, 6, 0.88)');
+                    ctx.fillStyle = nvGrad;
+                    ctx.fillRect(0, 0, state.width, state.height);
+                    ctx.restore();
+                }
+
+                if (state.phase !== 'AIM' && state.phase !== 'ZOOM') return;
+
+                const sx = state.scopeX + state.swayX;
+                const sy = state.scopeY + state.swayY;
+                const rad = Math.min(state.width, state.height) * 0.36;
+                const isGold = state.goldUnlocked;
+
+                ctx.save();
+                ctx.fillStyle = state.nightVision ? 'rgba(1, 10, 5, 0.94)' : 'rgba(8, 7, 6, 0.86)';
+                ctx.beginPath();
+                ctx.rect(0, 0, state.width, state.height);
+                ctx.arc(sx, sy, rad, 0, Math.PI * 2, true);
+                ctx.fill();
+
+                if (state.fActive && state.phase === 'AIM') {
+                    const guideY = sy + 5.0 * CFG.pxPerMm * state.zoom;
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, rad - 4, 0, Math.PI * 2);
+                    ctx.clip();
+
+                    ctx.fillStyle = 'rgba(56,189,248,0.16)';
+                    ctx.fillRect(sx - 70, sy, 140, guideY - sy);
+
+                    ctx.strokeStyle = '#facc15';
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([6, 4]);
+                    ctx.beginPath();
+                    ctx.moveTo(sx - 85, guideY);
+                    ctx.lineTo(sx + 85, guideY);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    ctx.fillStyle = '#facc15';
+                    ctx.font = 'bold 11px "Courier Prime", monospace';
+                    ctx.fillText('▲ 毛先に合わせる (5.0mm)', sx - 78, guideY + 14);
+                    ctx.restore();
+                }
+
+                ctx.strokeStyle = state.nightVision
+                    ? '#10b981'
+                    : (isGold ? '#eab308' : (state.fActive ? '#0284c7' : '#27272a'));
+                ctx.lineWidth = isGold ? 11 : 9;
+                ctx.beginPath();
+                ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+                ctx.stroke();
+
+                if (isGold && !state.nightVision) {
+                    ctx.strokeStyle = '#fef08a';
+                    ctx.lineWidth = 1.6;
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, rad - 5, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+
+                ctx.strokeStyle = state.nightVision
+                    ? 'rgba(52, 211, 153, 0.8)'
+                    : (isGold ? 'rgba(253, 224, 71, 0.85)' : 'rgba(20, 20, 20, 0.75)');
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.moveTo(sx - rad, sy);
+                ctx.lineTo(sx + rad, sy);
+                ctx.moveTo(sx, sy - rad);
+                ctx.lineTo(sx, sy + rad);
+                ctx.stroke();
+
+                const dotCol = state.nightVision ? '#34d399' : (isGold ? '#fde047' : '#ef4444');
+                ctx.fillStyle = dotCol;
+                ctx.shadowColor = dotCol;
+                ctx.shadowBlur = 10;
+                ctx.beginPath();
+                ctx.arc(sx, sy, 3.4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            function render() {
+                ctx.save();
+                ctx.scale(state.dpr, state.dpr);
+
+                const shX = (Math.random() - 0.5) * state.shake;
+                const shY = (Math.random() - 0.5) * state.shake;
+                const fx = state.width * 0.5;
+                const fy = state.height * 0.5 + CFG.focusOffsetY;
+
+                ctx.translate(fx + shX, fy + shY);
+                ctx.scale(state.zoom, state.zoom);
+                ctx.translate(-fx, -fy);
+
+                drawCharacter();
+                drawEffectsAndCaliper();
+                ctx.restore();
+
+                ctx.save();
+                ctx.scale(state.dpr, state.dpr);
+                drawScopeAndNightVision();
+
+                if (state.flash > 0) {
+                    ctx.fillStyle = `rgba(255, 250, 230, ${state.flash})`;
+                    ctx.fillRect(0, 0, state.width, state.height);
+                }
+                ctx.restore();
+            }
+
+            let lastTime = 0;
+            function loop(now) {
+                if (!lastTime) lastTime = now;
+                const dt = Math.min(0.05, (now - lastTime) / 1000);
+                lastTime = now;
+                update(dt);
+                render();
+                requestAnimationFrame(loop);
+            }
+
+            // ==========================================
+            // INPUT LISTENERS
+            // ==========================================
+            titleScreen.addEventListener('click', (e) => {
+                if (e.target.closest('#titleModeToggleBtn')) return;
+                startRound(false);
+            });
+
+            titleModeToggleBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                state.nightVision = !state.nightVision;
+                syncModeUI();
+            });
+
+            hudModeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                state.nightVision = !state.nightVision;
+                syncModeUI();
+                if (state.phase === 'AIM') startRound(true);
+            });
+
+            bgmBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                state.bgmOn = !state.bgmOn;
+                bgmBtn.textContent = state.bgmOn ? '🔊 BGM: ON' : '🔇 BGM: OFF';
+                if (state.bgmOn) {
+                    if (state.phase === 'AIM' || state.phase === 'ZOOM') startBGM();
+                } else {
+                    stopBGM(true);
+                }
+            });
+
+            fModeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                triggerFMode();
+            });
+
+            fireBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                shoot();
+            });
+
+            nextBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                startRound(true);
+            });
+
+            shareBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                shareToX();
+            });
+
+            copyShareTextBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const text = cachedShareText || buildShareText();
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                shareStatusMsg.textContent = '✓ 投稿テキストをクリップボードにコピーしました！';
+            });
+
+            closeShareModalBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                shareModal.classList.add('hidden');
+            });
+
+            canvas.addEventListener('pointerdown', (e) => {
+                if (state.phase !== 'AIM') return;
+                if (state.pointerId === null) {
+                    state.pointerId = e.pointerId;
+                    state.targetScreenX = e.clientX;
+                    state.targetScreenY = e.clientY;
+                }
+            });
+
+            canvas.addEventListener('pointermove', (e) => {
+                if (state.phase !== 'AIM') return;
+                if (e.pointerType === 'mouse' || e.pointerId === state.pointerId) {
+                    state.targetScreenX = e.clientX;
+                    state.targetScreenY = e.clientY;
+                }
+            });
+
+            window.addEventListener('pointerup', (e) => {
+                if (e.pointerId === state.pointerId) state.pointerId = null;
+            });
+
+            window.addEventListener('pointercancel', (e) => {
+                if (e.pointerId === state.pointerId) state.pointerId = null;
+            });
+
+            window.addEventListener('keydown', (e) => {
+                if (e.code === 'KeyF') triggerFMode();
+                if (e.code === 'Space' || e.code === 'Enter') {
+                    if (state.phase === 'TITLE') startRound(false);
+                    else if (state.phase === 'AIM') shoot();
+                    else if (state.phase === 'RESULT') startRound(true);
+                }
+            });
+
+            window.addEventListener('resize', handleResize);
+
+            // Init
+            handleResize();
+            buildSkinPattern();
+            syncGoldUI();
+            syncModeUI();
+            requestAnimationFrame(loop);
+        })();
+    </script>
+</body>
+</html>
