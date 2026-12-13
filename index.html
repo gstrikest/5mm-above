@@ -1,9 +1,10 @@
+```html
 <!DOCTYPE html>
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>5mm上を撃て！</title>
+    <title>5mm上</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700;900&family=Courier+Prime:wght@700&display=swap" rel="stylesheet">
     <style>
@@ -17,7 +18,6 @@
             font-family: 'Noto Serif JP', serif;
             user-select: none;
             -webkit-user-select: none;
-            touch-action: none;
         }
         #gameCanvas {
             position: fixed;
@@ -26,7 +26,11 @@
             height: 100%;
             display: block;
             cursor: crosshair;
+            touch-action: none;
             z-index: 1;
+        }
+        button, a {
+            touch-action: manipulation;
         }
         .font-mono-tech {
             font-family: 'Courier Prime', monospace;
@@ -43,12 +47,12 @@
             color: #422006;
             box-shadow: 0 0 24px rgba(250, 204, 21, 0.7);
         }
-        @keyframes blinkTap {
+        @keyframes pulseTap {
             0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.22; transform: scale(0.97); }
+            50% { opacity: 0.35; transform: scale(0.98); }
         }
-        .animate-tap {
-            animation: blinkTap 1.4s ease-in-out infinite;
+        .animate-tap-pulse {
+            animation: pulseTap 1.8s ease-in-out infinite;
         }
         @keyframes popBanner {
             0% { transform: scale(0.5) translateY(12px); opacity: 0; }
@@ -120,26 +124,19 @@
 
     <canvas id="gameCanvas"></canvas>
 
-    <!-- Title Screen -->
+    <!-- タイトル画面（「5mm上」と点滅する「TAP TO START」のみのストイック構成） -->
     <div id="titleScreen" class="fixed inset-0 z-30 flex flex-col items-center justify-center bg-gradient-to-b from-[#1c1510]/90 via-[#0f0c0a]/95 to-black cursor-pointer">
-        <div class="text-center pointer-events-none px-4">
-            <h1 class="text-7xl sm:text-9xl font-black text-[#f3e5ce] tracking-widest drop-shadow-[0_10px_30px_rgba(0,0,0,0.95)]">
+        <div class="text-center pointer-events-none px-4 flex flex-col items-center">
+            <h1 class="text-6xl sm:text-8xl font-black text-[#f3e5ce] tracking-widest drop-shadow-[0_10px_30px_rgba(0,0,0,0.95)]">
                 5mm上
             </h1>
-            <p class="font-mono-tech text-xl sm:text-3xl font-bold text-[#ef4444] tracking-[0.28em] mt-14 animate-tap">
-                TAP to START
-            </p>
-        </div>
-
-        <!-- Unlocked Night Vision Mode Toggle on Title -->
-        <div id="titleModeContainer" class="hidden mt-10 z-40">
-            <button id="titleModeToggleBtn" type="button" class="px-5 py-2.5 rounded-full font-mono-tech text-xs sm:text-sm font-bold tracking-wider border-2 border-emerald-400 bg-emerald-950/90 text-emerald-300 shadow-[0_0_20px_rgba(16,185,129,0.5)] active:scale-95 transition">
-                MODE: NORMAL
-            </button>
+            <div class="mt-8 sm:mt-10 font-mono-tech text-base sm:text-xl font-bold tracking-[0.28em] text-[#e5d2b3]/90 animate-tap-pulse">
+                TAP TO START
+            </div>
         </div>
     </div>
 
-    <!-- Top Celebration / Telemetry Banner (Aftermath) -->
+    <!-- 着弾直後の上部計測バナー（Aftermath） -->
     <div id="aftermathBanner" class="hidden fixed inset-x-0 top-3 z-20 pointer-events-none flex flex-col items-center gap-2 px-3">
         <div class="craft-card rounded-lg px-5 py-2 text-center">
             <div id="telemetryText" class="font-mono-tech text-lg sm:text-2xl font-bold text-[#1f160e]">
@@ -156,34 +153,35 @@
         </div>
     </div>
 
-    <!-- Minimalist In-Game HUD -->
+    <!-- インゲームHUD -->
     <div id="hudLayer" class="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-3 sm:p-5 opacity-0 transition-opacity duration-200">
-        <!-- Top Row -->
+        <!-- 上段 -->
         <div class="flex justify-between items-start gap-2">
-            <!-- Top-Left Directive -->
-            <div class="craft-card rounded-lg px-4 py-2">
-                <span class="text-base sm:text-xl font-black tracking-wider">
+            <!-- 左上指令（隠しFモードトリガー兼務・常に1行固定） -->
+            <div id="missionCard" class="craft-card rounded-lg px-3.5 sm:px-4 py-2 pointer-events-auto cursor-pointer shrink-0 whitespace-nowrap">
+                <span class="text-sm sm:text-xl font-black tracking-wider">
                     <span class="text-[#b91c1c]">5mm上</span>を撃て！
                 </span>
             </div>
 
-            <!-- Top-Right Streak & Toggles -->
+            <!-- 右上連勝数＆風速表示（縦並び）＆トグル -->
             <div class="flex flex-col items-end gap-1.5 pointer-events-auto">
-                <div id="streakCard" class="craft-card rounded-lg px-3.5 py-1.5 font-mono-tech text-sm sm:text-base font-bold">
-                    STREAK: <span id="streakCount" class="text-[#b91c1c] text-lg sm:text-xl">0</span>
+                <div id="streakCard" class="craft-card rounded-lg px-3 py-1.5 font-mono-tech text-xs sm:text-sm font-bold flex flex-col items-end leading-tight whitespace-nowrap">
+                    <div>STREAK: <span id="streakCount" class="text-[#b91c1c] text-sm sm:text-base">0</span></div>
+                    <div id="windDisplay" class="text-[#0369a1] text-[11px] sm:text-xs mt-0.5">WIND 1.8m/s →</div>
                 </div>
-                <button id="bgmBtn" type="button" class="craft-card rounded-lg px-3 py-1.5 font-mono-tech text-xs font-bold active:scale-95 transition">
+                <button id="bgmBtn" type="button" class="craft-card rounded-lg px-3 py-1.5 font-mono-tech text-xs font-bold active:scale-95 transition whitespace-nowrap">
                     🔊 BGM: ON
                 </button>
-                <button id="hudModeBtn" type="button" class="hidden rounded-lg px-3 py-1.5 font-mono-tech text-xs font-bold border border-emerald-400 bg-emerald-950/90 text-emerald-300 shadow active:scale-95 transition">
+                <button id="hudModeBtn" type="button" class="hidden rounded-lg px-3 py-1.5 font-mono-tech text-xs font-bold border border-emerald-400 bg-emerald-950/90 text-emerald-300 shadow active:scale-95 transition whitespace-nowrap">
                     👁️ NORMAL
                 </button>
             </div>
         </div>
 
-        <!-- Bottom Controls -->
+        <!-- 下段操作パネル -->
         <div class="flex flex-col items-center gap-2 mb-1">
-            <!-- F-Mode Gauge -->
+            <!-- Fモードゲージ -->
             <div class="craft-card rounded-lg px-3 py-1.5 w-64 sm:w-72">
                 <div class="flex justify-between font-mono-tech text-[11px] font-bold mb-1">
                     <span id="fModeStatusLabel">F-MODE (3.0s)</span>
@@ -194,32 +192,37 @@
                 </div>
             </div>
 
-            <!-- Action Buttons -->
+            <!-- アクションボタン -->
             <div class="flex items-center gap-3 sm:gap-4 pointer-events-auto">
                 <button id="fModeBtn" type="button" class="fmode-btn px-4 sm:px-5 py-3 rounded-xl font-bold text-xs sm:text-sm tracking-wider active:scale-95 transition">
                     🔥 F-MODE
                 </button>
                 <button id="fireBtn" type="button" class="fire-btn px-6 sm:px-8 py-3 rounded-xl text-white font-black text-sm sm:text-base tracking-widest transition">
-                    🎯 発射
+                    🎯 FIRE
                 </button>
             </div>
         </div>
+
+        <!-- PC環境（スコープ照準中のみ）左下にさりげなく表示する操作ヒント -->
+        <div id="pcHintLabel" class="hidden fixed left-3 bottom-2 z-20 pointer-events-none font-mono-tech text-[10px] text-white/45 tracking-wider">
+            MOUSE: ドラッグ照準 / 左クリック長押し→離して射撃 / SPACE: 発射
+        </div>
     </div>
 
-    <!-- Frameless Upper-Half Result Overlay -->
+    <!-- 画面上半分・枠なしリザルトオーバーレイ -->
     <div id="resultBar" class="hidden fixed inset-0 z-30 pointer-events-none">
-        <div class="fixed inset-x-0 top-8 sm:top-10 flex flex-col items-center text-center px-4">
-            <!-- Step 1: Status + Measurement + Error -->
+        <div class="fixed inset-x-0 top-7 sm:top-9 flex flex-col items-center text-center px-4">
+            <!-- 1行目：ステータス + 測定値 + 誤差 -->
             <div id="resStep1" class="opacity-0 font-mono-tech text-base sm:text-2xl font-bold tracking-wider text-outline-dark">
-                TOO HIGH! +8.4mm（誤差3.4mm）
+                TOO HIGH! +8.4mm (誤差 +3.4mm)
             </div>
 
-            <!-- Step 2: Large 1-Line Headline -->
+            <!-- 2行目：枠なしの大きな1行メインコメント -->
             <div id="resStep2" class="opacity-0 mt-1.5 sm:mt-2.5 text-4xl sm:text-6xl font-black tracking-widest text-white text-outline-dark whitespace-nowrap">
                 ビビりすぎ
             </div>
 
-            <!-- Step 3: Action Buttons directly below Headline (Retry + X Share) -->
+            <!-- 3行目：毛に重ならないようメインコメント直下に配置するボタン群 -->
             <div id="resStep3" class="opacity-0 mt-4 sm:mt-5 flex flex-wrap items-center justify-center gap-3 sm:gap-4 pointer-events-none">
                 <button id="nextBtn" type="button" class="fire-btn px-6 sm:px-8 py-2.5 sm:py-3 rounded-2xl text-white font-black text-base sm:text-lg tracking-widest transition">
                     再挑戦 ↻
@@ -232,19 +235,22 @@
         </div>
     </div>
 
-    <!-- Fallback Image Share Modal (For Desktop / Sandbox Preview) -->
+    <!-- PC・iframeプレビュー環境用 画像シェアモーダル -->
     <div id="shareModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex flex-col items-center justify-center p-4">
         <div class="bg-[#18181b] border-2 border-zinc-600 rounded-2xl max-w-md w-full p-4 flex flex-col items-center text-center shadow-2xl">
-            <div class="text-xs font-mono-tech text-zinc-400 mb-2">SHARE SNAPSHOT // 長押しまたは保存してXへ添付</div>
+            <div class="text-xs font-mono-tech text-zinc-300 mb-2">SHARE SNAPSHOT // 画像を保存してXへ添付</div>
             <img id="sharePreviewImg" alt="結果画像" class="w-full max-h-[52vh] object-contain rounded-xl border border-zinc-700 bg-black" />
             <div id="shareStatusMsg" class="text-xs text-emerald-400 font-bold mt-2.5 min-h-[1.25rem]"></div>
             <div class="flex flex-wrap items-center justify-center gap-2.5 mt-3 w-full">
+                <button id="downloadShareImgBtn" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm transition active:scale-95">
+                    💾 画像保存
+                </button>
                 <button id="copyShareTextBtn" type="button" class="px-4 py-2.5 rounded-xl bg-zinc-700 hover:bg-zinc-600 text-white font-bold text-xs sm:text-sm transition active:scale-95">
                     📋 テキストコピー
                 </button>
                 <a id="openXIntentLink" href="https://x.com/intent/tweet" target="_blank" rel="noopener noreferrer" class="share-btn px-5 py-2.5 rounded-xl text-white font-black text-xs sm:text-sm flex items-center gap-1.5 transition">
                     <span class="font-mono-tech">𝕏</span>
-                    <span>Xで投稿する</span>
+                    <span>Xで投稿画面を開く</span>
                 </a>
                 <button id="closeShareModalBtn" type="button" class="px-4 py-2.5 rounded-xl bg-red-900/80 hover:bg-red-800 text-white font-bold text-xs sm:text-sm transition active:scale-95">
                     閉じる
@@ -259,13 +265,14 @@
             const ctx = canvas.getContext('2d');
 
             const titleScreen = document.getElementById('titleScreen');
-            const titleModeContainer = document.getElementById('titleModeContainer');
-            const titleModeToggleBtn = document.getElementById('titleModeToggleBtn');
             const hudLayer = document.getElementById('hudLayer');
+            const missionCard = document.getElementById('missionCard');
             const streakCard = document.getElementById('streakCard');
             const streakCountEl = document.getElementById('streakCount');
+            const windDisplayEl = document.getElementById('windDisplay');
             const bgmBtn = document.getElementById('bgmBtn');
             const hudModeBtn = document.getElementById('hudModeBtn');
+            const pcHintLabel = document.getElementById('pcHintLabel');
 
             const fModeBtn = document.getElementById('fModeBtn');
             const fireBtn = document.getElementById('fireBtn');
@@ -285,9 +292,11 @@
             const resStep3 = document.getElementById('resStep3');
             const nextBtn = document.getElementById('nextBtn');
             const shareBtn = document.getElementById('shareBtn');
+
             const shareModal = document.getElementById('shareModal');
             const sharePreviewImg = document.getElementById('sharePreviewImg');
             const shareStatusMsg = document.getElementById('shareStatusMsg');
+            const downloadShareImgBtn = document.getElementById('downloadShareImgBtn');
             const copyShareTextBtn = document.getElementById('copyShareTextBtn');
             const openXIntentLink = document.getElementById('openXIntentLink');
             const closeShareModalBtn = document.getElementById('closeShareModalBtn');
@@ -301,12 +310,23 @@
                 pxPerMm: 5.8,
                 aimZoom: 2.45,
                 focusOffsetY: 32,
-                hairLen: 44
+                hairLen: 44,
+                dragSensitivity: 0.85 // トラックパッド相対移動の精密感度倍率
             };
 
             let storedNVUnlocked = false;
+            let storedBestStreak = 0;
             try {
                 storedNVUnlocked = localStorage.getItem('5mm_nv_unlocked') === '1';
+                storedBestStreak = parseInt(localStorage.getItem('5mm_best_streak') || '0', 10) || 0;
+            } catch (e) {}
+
+            // PC環境判定（pointer: fine、または実際のマウス/キーボード操作で有効化）
+            let isPCEnvironment = false;
+            try {
+                if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
+                    isPCEnvironment = true;
+                }
             } catch (e) {}
 
             const state = {
@@ -317,14 +337,32 @@
                 time: 0,
                 phaseTimer: 0,
                 zoom: 0.55,
+                breathZoomBonus: 0,
 
                 streak: 0,
+                bestStreak: storedBestStreak,
                 goldUnlocked: false,
                 nvUnlocked: storedNVUnlocked,
                 nightVision: false,
                 bgmOn: true,
 
-                pointerId: null,
+                // トラックパッド方式（相対移動）用アンカー座標
+                touchId: null,
+                touchAnchorX: 0,
+                touchAnchorY: 0,
+                touchScopeBaseX: 0,
+                touchScopeBaseY: 0,
+
+                mouseDownOnCanvas: false,
+                mouseMovedWhileDown: false,
+                mouseAnchorX: 0,
+                mouseAnchorY: 0,
+                mouseScopeBaseX: 0,
+                mouseScopeBaseY: 0,
+                lastHoverMouseX: null,
+                lastHoverMouseY: null,
+
+                keyAimHolding: false,
                 targetScreenX: 400,
                 targetScreenY: 250,
                 scopeX: 400,
@@ -343,6 +381,10 @@
                 hairVel: 0,
                 hairShake: 0,
                 hairSinged: false,
+                currentBend: 0.06,
+                shotTipX: 400,
+                shotTipY: 308,
+                shotBend: 0.06,
                 glassTilt: 0,
                 bump: null,
 
@@ -355,7 +397,49 @@
                 lastOutcome: null
             };
 
-            // Procedural Skin Texture
+            function clampTargetScope() {
+                const marginX = Math.min(80, state.width * 0.12);
+                const marginY = Math.min(80, state.height * 0.12);
+                state.targetScreenX = Math.max(marginX, Math.min(state.width - marginX, state.targetScreenX));
+                state.targetScreenY = Math.max(marginY, Math.min(state.height - marginY, state.targetScreenY));
+            }
+
+            function updatePcHintVisibility() {
+                if (isPCEnvironment && state.phase === 'AIM') {
+                    pcHintLabel.classList.remove('hidden');
+                } else {
+                    pcHintLabel.classList.add('hidden');
+                }
+            }
+
+            // 現在の毛先先端座標をリアルタイム算出（なびき連動基準）
+            function getHairTipPosition(bendVal) {
+                const rx = state.headX;
+                const ry = state.headTopY + 2;
+                const bend = (typeof bendVal === 'number') ? bendVal : state.currentBend;
+                return {
+                    rx: rx,
+                    ry: ry,
+                    tipX: rx + Math.sin(bend) * CFG.hairLen,
+                    tipY: ry - Math.cos(bend) * CFG.hairLen
+                };
+            }
+
+            // 風速表示の更新（0.8m/s 〜 6.5m/s スケール + 風向き矢印）
+            function syncWindUI() {
+                const ms = (Math.abs(state.wind) * 1.48).toFixed(1);
+                const arrow = state.wind >= 0 ? '→' : '←';
+                windDisplayEl.textContent = `WIND ${ms}m/s ${arrow}`;
+                if (state.goldUnlocked) {
+                    windDisplayEl.className = 'text-[#92400e]';
+                } else if (Math.abs(state.wind) >= 3.2) {
+                    windDisplayEl.className = 'text-[#b91c1c]';
+                } else {
+                    windDisplayEl.className = 'text-[#0369a1]';
+                }
+            }
+
+            // 肌の質感テクスチャ生成
             let skinPattern = null;
             function buildSkinPattern() {
                 const off = document.createElement('canvas');
@@ -374,7 +458,7 @@
             }
 
             // ==========================================
-            // WEB AUDIO API (BGM & SFX)
+            // WEB AUDIO API (BGM & 効果音)
             // ==========================================
             let audioCtx = null;
             let bgmGain = null;
@@ -396,7 +480,7 @@
             function startBGM() {
                 ensureAudio();
                 if (!audioCtx || !state.bgmOn) return;
-                stopBGM(true);
+                stopBGM();
                 try {
                     const now = audioCtx.currentTime;
                     bgmGain = audioCtx.createGain();
@@ -462,7 +546,7 @@
                 } catch (e) {}
             }
 
-            function stopBGM(immediate) {
+            function stopBGM() {
                 if (bgmTimer) {
                     clearInterval(bgmTimer);
                     bgmTimer = null;
@@ -540,7 +624,7 @@
             }
 
             // ==========================================
-            // RESIZE & HELPERS
+            // リサイズ & UI同期
             // ==========================================
             function handleResize() {
                 state.width = window.innerWidth || 800;
@@ -554,32 +638,34 @@
 
             function syncModeUI() {
                 if (state.nvUnlocked) {
-                    titleModeContainer.classList.remove('hidden');
                     hudModeBtn.classList.remove('hidden');
                 }
                 const label = state.nightVision ? '👁️ NIGHT VISION' : '👁️ NORMAL';
-                titleModeToggleBtn.textContent = 'MODE: ' + (state.nightVision ? 'NIGHT VISION' : 'NORMAL');
                 hudModeBtn.textContent = label;
 
                 if (state.nightVision) {
-                    titleModeToggleBtn.className = 'px-5 py-2.5 rounded-full font-mono-tech text-xs sm:text-sm font-bold tracking-wider border-2 border-emerald-400 bg-emerald-600 text-black shadow-[0_0_24px_rgba(16,185,129,0.85)] active:scale-95 transition';
                     hudModeBtn.className = 'rounded-lg px-3 py-1.5 font-mono-tech text-xs font-bold border border-emerald-300 bg-emerald-500 text-black shadow active:scale-95 transition';
                 } else {
-                    titleModeToggleBtn.className = 'px-5 py-2.5 rounded-full font-mono-tech text-xs sm:text-sm font-bold tracking-wider border-2 border-emerald-400 bg-emerald-950/90 text-emerald-300 shadow-[0_0_20px_rgba(16,185,129,0.5)] active:scale-95 transition';
                     hudModeBtn.className = 'rounded-lg px-3 py-1.5 font-mono-tech text-xs font-bold border border-emerald-400 bg-emerald-950/90 text-emerald-300 shadow active:scale-95 transition';
                 }
             }
 
             function syncGoldUI() {
                 state.goldUnlocked = state.streak >= 5;
+                if (state.streak > state.bestStreak) {
+                    state.bestStreak = state.streak;
+                    try { localStorage.setItem('5mm_best_streak', String(state.bestStreak)); } catch (e) {}
+                }
                 streakCountEl.textContent = state.streak;
                 if (state.goldUnlocked) {
-                    streakCard.className = 'gold-card rounded-lg px-3.5 py-1.5 font-mono-tech text-sm sm:text-base font-bold';
+                    streakCard.className = 'gold-card rounded-lg px-3 py-1.5 font-mono-tech text-xs sm:text-sm font-bold flex flex-col items-end leading-tight whitespace-nowrap';
                 } else {
-                    streakCard.className = 'craft-card rounded-lg px-3.5 py-1.5 font-mono-tech text-sm sm:text-base font-bold';
+                    streakCard.className = 'craft-card rounded-lg px-3 py-1.5 font-mono-tech text-xs sm:text-sm font-bold flex flex-col items-end leading-tight whitespace-nowrap';
                 }
+                syncWindUI();
             }
 
+            // 5連勝以降の完全不透明クラウド生成
             function spawnClouds() {
                 state.clouds = [];
                 if (state.streak < 5) return;
@@ -613,7 +699,13 @@
                 syncModeUI();
                 spawnClouds();
 
-                state.pointerId = null;
+                state.touchId = null;
+                state.mouseDownOnCanvas = false;
+                state.mouseMovedWhileDown = false;
+                state.lastHoverMouseX = null;
+                state.lastHoverMouseY = null;
+                state.keyAimHolding = false;
+                state.breathZoomBonus = 0;
                 state.fActive = false;
                 state.fUsed = false;
                 state.fTime = 3.0;
@@ -634,13 +726,18 @@
                     fModeGaugeBar.style.width = '100%';
                 }
 
-                state.targetScreenX = state.width * 0.5 + (Math.random() - 0.5) * 40;
-                state.targetScreenY = state.height * 0.36;
+                // 初期照準位置（毛先の少し上にランダムオフセット配置し、指で動かして追い込む）
+                state.targetScreenX = state.width * 0.5 + (Math.random() - 0.5) * 56;
+                state.targetScreenY = state.height * 0.35 + (Math.random() - 0.5) * 28;
                 state.scopeX = state.targetScreenX;
                 state.scopeY = state.targetScreenY;
 
-                state.wind = (Math.random() > 0.4 ? 1 : -1) * (1.0 + Math.min(1.6, state.streak * 0.18));
-                state.hairAngle = 0.06;
+                const maxWind = 3.0 + Math.min(1.4, state.streak * 0.22);
+                state.wind = (Math.random() > 0.45 ? 1 : -1) * (0.6 + Math.random() * (maxWind - 0.6));
+                syncWindUI();
+
+                state.hairAngle = state.wind * 0.14;
+                state.currentBend = state.hairAngle;
                 state.hairVel = 0;
                 state.hairShake = 0;
                 state.hairSinged = false;
@@ -659,6 +756,7 @@
                 cachedShareDataUrl = '';
                 resultSeqTimers.forEach(id => clearTimeout(id));
                 resultSeqTimers = [];
+
                 resStep1.className = 'opacity-0 font-mono-tech text-base sm:text-2xl font-bold tracking-wider text-outline-dark';
                 resStep2.className = 'opacity-0 mt-1.5 sm:mt-2.5 text-4xl sm:text-6xl font-black tracking-widest text-white text-outline-dark whitespace-nowrap';
                 resStep3.className = 'opacity-0 mt-4 sm:mt-5 flex flex-wrap items-center justify-center gap-3 sm:gap-4 pointer-events-none';
@@ -677,6 +775,7 @@
                     playSfxTone([220, 330, 440], 0.35);
                 }
 
+                updatePcHintVisibility();
                 if (state.bgmOn) startBGM();
             }
 
@@ -704,9 +803,13 @@
             function shoot() {
                 if (state.phase !== 'AIM') return;
                 ensureAudio();
-                stopBGM(true);
+                stopBGM();
                 playGunshot(state.goldUnlocked);
 
+                state.mouseDownOnCanvas = false;
+                state.mouseMovedWhileDown = false;
+                state.keyAimHolding = false;
+                state.touchId = null;
                 state.fActive = false;
                 fModeBtn.classList.remove('is-active');
 
@@ -715,10 +818,17 @@
                 const worldPt = screenToWorld(aimSx, aimSy);
                 const startPt = screenToWorld(state.width * 0.5, state.height * 0.94);
 
-                const tipY = state.headTopY - CFG.hairLen;
+                // 発射した瞬間の「なびいている毛先先端座標」をフリーズして基準にする
+                const hairPos = getHairTipPosition(state.currentBend);
+                state.shotBend = state.currentBend;
+                state.shotTipX = hairPos.tipX;
+                state.shotTipY = hairPos.tipY;
+
+                const tipY = hairPos.tipY;
                 const mmAbove = (tipY - worldPt.y) / CFG.pxPerMm;
 
                 state.phase = 'FLIGHT';
+                updatePcHintVisibility();
                 state.shake = state.goldUnlocked ? 18 : 13;
                 state.flash = state.goldUnlocked ? 0.8 : 0.6;
 
@@ -727,6 +837,7 @@
                     startY: startPt.y,
                     x: worldPt.x,
                     y: worldPt.y,
+                    tipX: hairPos.tipX,
                     tipY: tipY,
                     mm: mmAbove,
                     t: 0,
@@ -738,7 +849,8 @@
                 const b = state.bullet;
                 const mm = b.mm;
                 const displayMm = Number(mm.toFixed(1));
-                const diff = Math.abs(displayMm - 5.0);
+                const signedDiff = displayMm - 5.0;
+                const absDiff = Math.abs(signedDiff);
 
                 const isJust5 = (displayMm === 5.0);
                 const isClear = (mm >= 4.5 && mm <= 5.5);
@@ -773,6 +885,9 @@
                         state.nvUnlocked = true;
                         unlocked10Reward = true;
                         try { localStorage.setItem('5mm_nv_unlocked', '1'); } catch (e) {}
+                    }
+                    if (state.streak >= 10) {
+                        state.nightVision = true;
                     }
                     syncGoldUI();
                     syncModeUI();
@@ -825,16 +940,16 @@
                     badge = '5 STREAK UPGRADE!';
                     headline = '黄金装備＆濃霧解禁！';
                 } else if (isJust5) {
-                    badge = 'GODLIKE!';
+                    badge = 'JUST 5.0mm!';
                     headline = 'お前は別格だ';
                 } else if (isClear) {
                     badge = 'CLEAR!';
                     headline = '凄腕だ！';
                 } else if (hitHead) {
-                    badge = 'DIRECT HIT!';
+                    badge = 'HIT HEAD!';
                     headline = '謝ったら？';
                 } else if (mm < 4.5) {
-                    badge = 'TOO CLOSE!';
+                    badge = 'TOO LOW!';
                     headline = '殺す気？';
                 } else {
                     badge = 'TOO HIGH!';
@@ -847,18 +962,25 @@
                     unlocked5Reward,
                     unlocked10Reward,
                     mm,
-                    diff,
+                    signedDiff,
+                    absDiff,
                     badge,
                     headline,
                     streak: state.streak,
+                    bestStreak: state.bestStreak,
                     nightVision: state.nightVision
                 };
 
                 state.phase = 'AFTERMATH';
                 state.phaseTimer = 0;
+                updatePcHintVisibility();
                 hudLayer.classList.add('opacity-0');
                 aftermathBanner.classList.remove('hidden');
-                telemetryText.textContent = `${mm >= 0 ? '+' : ''}${mm.toFixed(1)} mm（誤差 ${diff.toFixed(1)}mm）`;
+
+                const signedDiffStr = isJust5
+                    ? '0.0mm'
+                    : `${signedDiff > 0 ? '+' : ''}${signedDiff.toFixed(1)}mm`;
+                telemetryText.textContent = `${mm >= 0 ? '+' : ''}${mm.toFixed(1)}mm (誤差 ${signedDiffStr})`;
 
                 if (unlocked10Reward || unlocked5Reward || isJust5) {
                     specialBanner.classList.remove('hidden');
@@ -876,14 +998,21 @@
                 }
             }
 
+            function formatResultLine(o) {
+                const signMm = `${o.mm >= 0 ? '+' : ''}${o.mm.toFixed(1)}mm`;
+                const errStr = o.isJust5
+                    ? '誤差 0.0mm'
+                    : `誤差 ${o.signedDiff > 0 ? '+' : ''}${o.signedDiff.toFixed(1)}mm`;
+                return `${o.badge} ${signMm} (${errStr})`;
+            }
+
             function revealResultCard() {
                 state.phase = 'RESULT';
+                updatePcHintVisibility();
                 aftermathBanner.classList.add('hidden');
                 const o = state.lastOutcome;
 
-                const signMm = `${o.mm >= 0 ? '+' : ''}${o.mm.toFixed(1)}mm`;
-                const errStr = o.isJust5 ? '誤差0.0mm' : `誤差${o.diff.toFixed(1)}mm`;
-                resStep1.textContent = `${o.badge} ${signMm}（${errStr}）`;
+                resStep1.textContent = formatResultLine(o);
 
                 if (o.isJust5 || o.unlocked5Reward || o.unlocked10Reward) {
                     resStep1.className = 'opacity-0 font-mono-tech text-base sm:text-2xl font-bold tracking-wider text-outline-dark text-amber-300';
@@ -911,29 +1040,45 @@
                 resultSeqTimers.push(setTimeout(() => {
                     resStep2.classList.remove('opacity-0');
                     resStep2.classList.add('animate-headline-slam');
-                }, 480));
+                }, 460));
 
                 resultSeqTimers.push(setTimeout(() => {
                     resStep3.classList.remove('opacity-0', 'pointer-events-none');
                     resStep3.classList.add('animate-text-reveal', 'pointer-events-auto');
+                    render();
                     prepareShareAssets();
-                }, 920));
+                }, 880));
             }
 
+            // ==========================================
+            // SNSシェア用テキスト＆PNG画像合成
+            // ==========================================
             function buildShareText() {
                 const o = state.lastOutcome;
                 if (!o) return '';
                 const signMm = `${o.mm >= 0 ? '+' : ''}${o.mm.toFixed(1)}mm`;
-                const errStr = o.isJust5 ? '誤差0.0mm' : `誤差${o.diff.toFixed(1)}mm`;
+                const errStr = o.isJust5
+                    ? '誤差 0.0mm'
+                    : `誤差 ${o.signedDiff > 0 ? '+' : ''}${o.signedDiff.toFixed(1)}mm`;
                 const modeTag = o.nightVision ? '【👁️暗視モード】' : '';
 
                 return [
                     `【5mm上を撃て！】${modeTag}`,
-                    `結果：${signMm}（${errStr}）`,
+                    `結果：${signMm} (${errStr})`,
                     `『${o.headline}』`,
                     `連続記録：${o.streak} STREAK`,
                     `#5mm上を撃て`
                 ].join('\n');
+            }
+
+            function drawStrokedText(targetCtx, text, x, y, fillStyle, strokeStyle, lineWidth) {
+                targetCtx.lineJoin = 'round';
+                targetCtx.miterLimit = 2;
+                targetCtx.lineWidth = lineWidth;
+                targetCtx.strokeStyle = strokeStyle;
+                targetCtx.strokeText(text, x, y);
+                targetCtx.fillStyle = fillStyle;
+                targetCtx.fillText(text, x, y);
             }
 
             function prepareShareAssets() {
@@ -950,30 +1095,57 @@
                     const w = snap.width;
                     const h = snap.height;
                     const scale = state.dpr;
-                    const signMm = `${o.mm >= 0 ? '+' : ''}${o.mm.toFixed(1)}mm`;
-                    const errStr = o.isJust5 ? '誤差0.0mm' : `誤差${o.diff.toFixed(1)}mm`;
+                    const resultLine = formatResultLine(o);
+                    const windMs = (Math.abs(state.wind) * 1.48).toFixed(1);
+                    const windArrow = state.wind >= 0 ? '→' : '←';
 
                     sctx.save();
                     sctx.textAlign = 'center';
-                    sctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
-                    sctx.shadowBlur = 14 * scale;
-                    sctx.shadowOffsetY = 3 * scale;
+                    sctx.textBaseline = 'middle';
 
-                    sctx.font = `bold ${Math.round(22 * scale)}px "Courier Prime", monospace`;
-                    sctx.fillStyle = (o.isJust5 || o.unlocked5Reward || o.unlocked10Reward)
+                    const topGrad = sctx.createLinearGradient(0, 0, 0, 215 * scale);
+                    topGrad.addColorStop(0, 'rgba(0, 0, 0, 0.82)');
+                    topGrad.addColorStop(0.68, 'rgba(0, 0, 0, 0.42)');
+                    topGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                    sctx.fillStyle = topGrad;
+                    sctx.fillRect(0, 0, w, 215 * scale);
+
+                    const titleSize = Math.max(13, Math.round(15 * scale));
+                    sctx.font = `bold ${titleSize}px "Courier Prime", "Noto Serif JP", sans-serif`;
+                    const headerTag = `5mm上 // ${o.streak} STREAK // WIND ${windMs}m/s ${windArrow}${o.nightVision ? ' [NV]' : ''}`;
+                    drawStrokedText(sctx, headerTag, w * 0.5, 34 * scale, '#f3e5ce', 'rgba(0,0,0,0.95)', 4 * scale);
+
+                    let resFontSize = Math.round(22 * scale);
+                    sctx.font = `bold ${resFontSize}px "Courier Prime", monospace`;
+                    const maxTextWidth = w * 0.92;
+                    while (sctx.measureText(resultLine).width > maxTextWidth && resFontSize > 12 * scale) {
+                        resFontSize -= 1;
+                        sctx.font = `bold ${resFontSize}px "Courier Prime", monospace`;
+                    }
+                    const resColor = (o.isJust5 || o.unlocked5Reward || o.unlocked10Reward)
                         ? '#fcd34d'
                         : (o.isClear ? '#6ee7b7' : '#f87171');
-                    sctx.fillText(`${o.badge} ${signMm}（${errStr}）`, w * 0.5, 52 * scale);
+                    drawStrokedText(sctx, resultLine, w * 0.5, 72 * scale, resColor, 'rgba(0,0,0,0.98)', 5 * scale);
 
-                    sctx.font = `900 ${Math.round(46 * scale)}px "Noto Serif JP", serif`;
-                    sctx.fillStyle = (o.isJust5 || o.unlocked5Reward || o.unlocked10Reward)
+                    let mainFontSize = Math.round(52 * scale);
+                    sctx.font = `900 ${mainFontSize}px "Noto Serif JP", serif`;
+                    while (sctx.measureText(o.headline).width > maxTextWidth && mainFontSize > 22 * scale) {
+                        mainFontSize -= 2;
+                        sctx.font = `900 ${mainFontSize}px "Noto Serif JP", serif`;
+                    }
+                    const mainColor = (o.isJust5 || o.unlocked5Reward || o.unlocked10Reward)
                         ? '#fde047'
                         : '#ffffff';
-                    sctx.fillText(o.headline, w * 0.5, 112 * scale);
 
-                    sctx.font = `bold ${Math.round(16 * scale)}px "Courier Prime", monospace`;
-                    sctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-                    sctx.fillText(`5mm上を撃て！ // ${o.streak} STREAK`, w * 0.5, h - 24 * scale);
+                    sctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
+                    sctx.shadowBlur = 18 * scale;
+                    sctx.shadowOffsetY = 4 * scale;
+                    drawStrokedText(sctx, o.headline, w * 0.5, 134 * scale, mainColor, '#09090b', 8 * scale);
+
+                    sctx.shadowBlur = 8 * scale;
+                    sctx.font = `bold ${Math.round(14 * scale)}px "Courier Prime", monospace`;
+                    drawStrokedText(sctx, '#5mm上を撃て', w * 0.5, h - 24 * scale, 'rgba(255,255,255,0.9)', 'rgba(0,0,0,0.9)', 3.5 * scale);
+
                     sctx.restore();
                 }
 
@@ -986,11 +1158,35 @@
                 }, 'image/png');
             }
 
+            function triggerDownloadImage() {
+                if (!cachedShareDataUrl && !cachedShareBlob) return false;
+                try {
+                    const a = document.createElement('a');
+                    if (cachedShareBlob) {
+                        const url = URL.createObjectURL(cachedShareBlob);
+                        a.href = url;
+                        a.download = '5mm_above_result.png';
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        setTimeout(() => URL.revokeObjectURL(url), 4000);
+                    } else {
+                        a.href = cachedShareDataUrl;
+                        a.download = '5mm_above_result.png';
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                    }
+                    return true;
+                } catch (e) {
+                    return false;
+                }
+            }
+
             async function shareToX() {
                 if (!state.lastOutcome) return;
-                if (!cachedShareDataUrl) {
-                    prepareShareAssets();
-                }
+                render();
+                prepareShareAssets();
 
                 const text = cachedShareText || buildShareText();
 
@@ -1016,18 +1212,8 @@
                 shareStatusMsg.textContent = '';
                 shareModal.classList.remove('hidden');
 
-                if (cachedShareBlob) {
-                    try {
-                        const url = URL.createObjectURL(cachedShareBlob);
-                        const a = document.createElement('a');
-                        a.href = url;
-                        a.download = '5mm_above_result.png';
-                        document.body.appendChild(a);
-                        a.click();
-                        document.body.removeChild(a);
-                        setTimeout(() => URL.revokeObjectURL(url), 3000);
-                        shareStatusMsg.textContent = '✓ 画像を保存しました！Xに添付して投稿できます';
-                    } catch (e) {}
+                if (triggerDownloadImage()) {
+                    shareStatusMsg.textContent = '✓ 結果画像を保存しました！「Xで投稿画面を開く」から添付できます';
                 }
             }
 
@@ -1048,6 +1234,7 @@
                         state.zoom = CFG.aimZoom;
                         state.phase = 'AIM';
                         hudLayer.classList.remove('opacity-0');
+                        updatePcHintVisibility();
                     }
                 }
 
@@ -1063,16 +1250,21 @@
                         }
                     }
 
-                    state.scopeX += (state.targetScreenX - state.scopeX) * Math.min(1, dt * 16);
-                    state.scopeY += (state.targetScreenY - state.scopeY) * Math.min(1, dt * 16);
+                    const pcSteadyHold = state.mouseDownOnCanvas || state.keyAimHolding;
+                    const targetZoom = CFG.aimZoom + (pcSteadyHold ? 0.16 : 0);
+                    state.zoom += (targetZoom - state.zoom) * Math.min(1, dt * 10);
+
+                    state.scopeX += (state.targetScreenX - state.scopeX) * Math.min(1, dt * 18);
+                    state.scopeY += (state.targetScreenY - state.scopeY) * Math.min(1, dt * 18);
 
                     if (state.fActive) {
                         state.swayX = 0;
                         state.swayY = 0;
                     } else {
-                        const amp = (state.nightVision ? 15.0 : 12.0) + Math.min(6, state.streak * 0.7);
-                        state.swayX = Math.sin(state.time * 2.15) * amp + Math.sin(state.time * 3.9) * 3.0;
-                        state.swayY = Math.cos(state.time * 1.75) * (amp * 0.85) + Math.sin(state.time * 3.3) * 3.2;
+                        const baseAmp = (state.nightVision ? 15.0 : 12.0) + Math.min(6, state.streak * 0.7);
+                        const amp = pcSteadyHold ? baseAmp * 0.35 : baseAmp;
+                        state.swayX = Math.sin(state.time * 2.15) * amp + Math.sin(state.time * 3.9) * (pcSteadyHold ? 1.0 : 3.0);
+                        state.swayY = Math.cos(state.time * 1.75) * (amp * 0.85) + Math.sin(state.time * 3.3) * (pcSteadyHold ? 1.1 : 3.2);
                     }
                 }
 
@@ -1092,12 +1284,14 @@
                     }
                 }
 
-                // Hair spring physics
-                const targetAng = state.wind * 0.14 + Math.sin(state.time * 4.5) * 0.04;
+                // 風による毛の物理計算とリアルタイムなびき角の更新
+                const targetAng = state.wind * 0.15 + Math.sin(state.time * 4.5) * 0.045;
                 const acc = (targetAng - state.hairAngle) * 38 - state.hairVel * 3.2;
                 state.hairVel += acc * dt;
                 state.hairAngle += state.hairVel * dt;
                 if (state.hairShake > 0) state.hairShake = Math.max(0, state.hairShake - dt * 0.85);
+                state.currentBend = state.hairAngle + Math.sin(state.time * 36) * state.hairShake * 0.42;
+
                 if (state.bump && state.bump.p < 1) state.bump.p = Math.min(1, state.bump.p + dt * 5);
 
                 for (let i = state.rings.length - 1; i >= 0; i--) {
@@ -1116,7 +1310,6 @@
                     if (p.alpha <= 0) state.particles.splice(i, 1);
                 }
 
-                // Drifting clouds (Streak >= 5)
                 if (state.clouds.length > 0) {
                     const minX = state.headX - 240;
                     const maxX = state.headX + 240;
@@ -1147,7 +1340,6 @@
                 ctx.fillStyle = bg;
                 ctx.fillRect(-state.width, -state.height, state.width * 3, state.height * 3);
 
-                // Suit & Tie
                 ctx.fillStyle = '#18181b';
                 ctx.beginPath();
                 ctx.ellipse(cx, topY + 340, 210, 110, 0, Math.PI, Math.PI * 2);
@@ -1171,14 +1363,12 @@
                 ctx.closePath();
                 ctx.fill();
 
-                // Ears
                 ctx.fillStyle = '#d49b76';
                 ctx.beginPath();
                 ctx.ellipse(cx - 108, topY + 135, 18, 34, -0.1, 0, Math.PI * 2);
                 ctx.ellipse(cx + 108, topY + 135, 18, 34, 0.1, 0, Math.PI * 2);
                 ctx.fill();
 
-                // Head
                 ctx.save();
                 ctx.beginPath();
                 ctx.moveTo(cx - 104, topY + 115);
@@ -1200,7 +1390,6 @@
                 ctx.fill();
                 ctx.restore();
 
-                // Side hair
                 ctx.strokeStyle = '#27272a';
                 ctx.lineWidth = 2.2;
                 for (const s of [-1, 1]) {
@@ -1212,7 +1401,6 @@
                     }
                 }
 
-                // Eyebrows
                 ctx.strokeStyle = '#1f1916';
                 ctx.lineWidth = 6.5;
                 ctx.lineCap = 'round';
@@ -1223,7 +1411,6 @@
                 ctx.lineTo(cx + 22, topY + 105);
                 ctx.stroke();
 
-                // Sunglasses (Upgraded to Luxury Gold at 5+ Streak!)
                 ctx.save();
                 ctx.translate(cx, topY + 122);
                 ctx.rotate(state.glassTilt);
@@ -1273,7 +1460,6 @@
                 }
                 ctx.restore();
 
-                // Nose & Mouth
                 ctx.strokeStyle = 'rgba(110,62,38,0.65)';
                 ctx.lineWidth = 3;
                 ctx.beginPath();
@@ -1289,7 +1475,6 @@
                 ctx.quadraticCurveTo(cx, topY + 193, cx + 28, topY + 198);
                 ctx.stroke();
 
-                // Red Bump on Direct Hit
                 if (state.bump) {
                     const bm = state.bump;
                     ctx.save();
@@ -1309,10 +1494,11 @@
                     ctx.restore();
                 }
 
-                // THE LAST SINGLE HAIR
+                // 頭頂部の1本の毛（着弾・リザルト時は発射瞬間のなびき形状で固定してノギスと一致させる）
                 const rx = cx;
                 const ry = topY + 2;
-                const bend = state.hairAngle + Math.sin(state.time * 36) * state.hairShake * 0.42;
+                const isFrozenResult = (state.phase === 'AFTERMATH' || state.phase === 'RESULT') && state.bullet;
+                const bend = isFrozenResult ? state.shotBend : state.currentBend;
                 const tx = rx + Math.sin(bend) * CFG.hairLen;
                 const ty = ry - Math.cos(bend) * CFG.hairLen;
                 const ctrlX = rx + Math.sin(bend * 0.45) * (CFG.hairLen * 0.52);
@@ -1348,7 +1534,7 @@
                     ctx.stroke();
                 }
 
-                // Opaque Drifting Clouds obscuring the hair (Streak >= 5)
+                // 5連勝以上の漂う濃霧クラウド
                 if (state.clouds.length > 0) {
                     for (let i = 0; i < state.clouds.length; i++) {
                         const c = state.clouds[i];
@@ -1383,7 +1569,6 @@
                     ctx.stroke();
                 });
 
-                // 3D Perspective Bullet Flight (Front-to-Back)
                 if (state.phase === 'FLIGHT' && state.bullet) {
                     const b = state.bullet;
                     const t = b.t;
@@ -1419,11 +1604,11 @@
                     ctx.fill();
                 }
 
-                // Vernier Caliper Measurement (Aftermath & Result)
                 if ((state.phase === 'AFTERMATH' || state.phase === 'RESULT') && state.bullet) {
                     const b = state.bullet;
                     const ok = (b.mm >= 4.5 && b.mm <= 5.5);
                     const col = ok ? '#22c55e' : '#ef4444';
+                    const refX = (typeof b.tipX === 'number') ? b.tipX : state.headX;
                     const refY = b.tipY;
                     const hitY = b.y;
                     const gx = state.headX + 74;
@@ -1431,13 +1616,20 @@
                     const botY = Math.max(refY, hitY);
 
                     ctx.save();
-                    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+                    // 発射瞬間の実際の毛先（refX, refY）から伸びる0mm基準点線
+                    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
                     ctx.setLineDash([4, 4]);
-                    ctx.lineWidth = 1.4;
+                    ctx.lineWidth = 1.5;
                     ctx.beginPath();
-                    ctx.moveTo(state.headX - 36, refY);
+                    ctx.moveTo(Math.min(refX - 24, state.headX - 30), refY);
                     ctx.lineTo(gx + 10, refY);
                     ctx.stroke();
+
+                    // 毛先先端の基準ドット
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(refX, refY, 3.0, 0, Math.PI * 2);
+                    ctx.fill();
 
                     ctx.strokeStyle = col;
                     ctx.setLineDash([]);
@@ -1561,7 +1753,7 @@
 
                     ctx.fillStyle = '#facc15';
                     ctx.font = 'bold 11px "Courier Prime", monospace';
-                    ctx.fillText('▲ 毛先に合わせる (5.0mm)', sx - 78, guideY + 14);
+                    ctx.fillText('▲ なびく毛先に合わせる (5.0mm)', sx - 90, guideY + 14);
                     ctx.restore();
                 }
 
@@ -1641,17 +1833,15 @@
             }
 
             // ==========================================
-            // INPUT LISTENERS
+            // イベントリスナー（トラックパッド相対移動 + PCマウス/キーボード完全対応）
             // ==========================================
-            titleScreen.addEventListener('click', (e) => {
-                if (e.target.closest('#titleModeToggleBtn')) return;
+            titleScreen.addEventListener('click', () => {
                 startRound(false);
             });
 
-            titleModeToggleBtn.addEventListener('click', (e) => {
+            missionCard.addEventListener('click', (e) => {
                 e.stopPropagation();
-                state.nightVision = !state.nightVision;
-                syncModeUI();
+                triggerFMode();
             });
 
             hudModeBtn.addEventListener('click', (e) => {
@@ -1668,7 +1858,7 @@
                 if (state.bgmOn) {
                     if (state.phase === 'AIM' || state.phase === 'ZOOM') startBGM();
                 } else {
-                    stopBGM(true);
+                    stopBGM();
                 }
             });
 
@@ -1692,6 +1882,15 @@
                 shareToX();
             });
 
+            downloadShareImgBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (triggerDownloadImage()) {
+                    shareStatusMsg.textContent = '✓ 結果画像をダウンロードしました！';
+                } else {
+                    shareStatusMsg.textContent = '画像を長押しして保存してください';
+                }
+            });
+
             copyShareTextBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 const text = cachedShareText || buildShareText();
@@ -1709,43 +1908,153 @@
                 shareModal.classList.add('hidden');
             });
 
-            canvas.addEventListener('pointerdown', (e) => {
+            // 1. スマホ向けタッチ操作（トラックパッド式：触れた瞬間にワープせず相対移動）
+            canvas.addEventListener('touchstart', (e) => {
                 if (state.phase !== 'AIM') return;
-                if (state.pointerId === null) {
-                    state.pointerId = e.pointerId;
-                    state.targetScreenX = e.clientX;
-                    state.targetScreenY = e.clientY;
+                if (e.cancelable) e.preventDefault();
+                if (state.touchId === null && e.changedTouches.length > 0) {
+                    const t = e.changedTouches[0];
+                    state.touchId = t.identifier;
+                    state.touchAnchorX = t.clientX;
+                    state.touchAnchorY = t.clientY;
+                    state.touchScopeBaseX = state.targetScreenX;
+                    state.touchScopeBaseY = state.targetScreenY;
+                }
+            }, { passive: false });
+
+            canvas.addEventListener('touchmove', (e) => {
+                if (state.phase !== 'AIM') return;
+                if (e.cancelable) e.preventDefault();
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    const t = e.changedTouches[i];
+                    if (t.identifier === state.touchId) {
+                        const dx = (t.clientX - state.touchAnchorX) * CFG.dragSensitivity;
+                        const dy = (t.clientY - state.touchAnchorY) * CFG.dragSensitivity;
+                        state.targetScreenX = state.touchScopeBaseX + dx;
+                        state.targetScreenY = state.touchScopeBaseY + dy;
+                        clampTargetScope();
+                        break;
+                    }
+                }
+            }, { passive: false });
+
+            window.addEventListener('touchend', (e) => {
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === state.touchId) {
+                        state.touchId = null;
+                        break;
+                    }
                 }
             });
 
-            canvas.addEventListener('pointermove', (e) => {
-                if (state.phase !== 'AIM') return;
-                if (e.pointerType === 'mouse' || e.pointerId === state.pointerId) {
-                    state.targetScreenX = e.clientX;
-                    state.targetScreenY = e.clientY;
+            window.addEventListener('touchcancel', (e) => {
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === state.touchId) {
+                        state.touchId = null;
+                        break;
+                    }
                 }
             });
 
-            window.addEventListener('pointerup', (e) => {
-                if (e.pointerId === state.pointerId) state.pointerId = null;
+            // 2. PC向けマウス操作（相対移動ドラッグ＆ホバー移動 + 左クリック長押し息止め→離して射撃）
+            canvas.addEventListener('mousemove', (e) => {
+                if (!isPCEnvironment) {
+                    isPCEnvironment = true;
+                    updatePcHintVisibility();
+                }
+                if (state.phase !== 'AIM') return;
+
+                if (state.mouseDownOnCanvas) {
+                    const dx = (e.clientX - state.mouseAnchorX) * CFG.dragSensitivity;
+                    const dy = (e.clientY - state.mouseAnchorY) * CFG.dragSensitivity;
+                    if (Math.hypot(dx, dy) > 2) {
+                        state.mouseMovedWhileDown = true;
+                    }
+                    state.targetScreenX = state.mouseScopeBaseX + dx;
+                    state.targetScreenY = state.mouseScopeBaseY + dy;
+                    clampTargetScope();
+                } else {
+                    if (state.lastHoverMouseX !== null && state.lastHoverMouseY !== null) {
+                        const dx = (e.clientX - state.lastHoverMouseX) * CFG.dragSensitivity;
+                        const dy = (e.clientY - state.lastHoverMouseY) * CFG.dragSensitivity;
+                        state.targetScreenX += dx;
+                        state.targetScreenY += dy;
+                        clampTargetScope();
+                    }
+                    state.lastHoverMouseX = e.clientX;
+                    state.lastHoverMouseY = e.clientY;
+                }
             });
 
-            window.addEventListener('pointercancel', (e) => {
-                if (e.pointerId === state.pointerId) state.pointerId = null;
+            canvas.addEventListener('mousedown', (e) => {
+                if (e.button !== 0) return;
+                if (!isPCEnvironment) {
+                    isPCEnvironment = true;
+                    updatePcHintVisibility();
+                }
+                if (state.phase === 'AIM') {
+                    state.mouseDownOnCanvas = true;
+                    state.mouseMovedWhileDown = false;
+                    state.mouseAnchorX = e.clientX;
+                    state.mouseAnchorY = e.clientY;
+                    state.mouseScopeBaseX = state.targetScreenX;
+                    state.mouseScopeBaseY = state.targetScreenY;
+                }
             });
 
+            window.addEventListener('mouseup', (e) => {
+                if (e.button !== 0) return;
+                if (state.mouseDownOnCanvas) {
+                    state.mouseDownOnCanvas = false;
+                    state.lastHoverMouseX = e.clientX;
+                    state.lastHoverMouseY = e.clientY;
+                    if (state.phase === 'AIM') {
+                        shoot();
+                    }
+                }
+            });
+
+            // 3. PC向けキーボード操作（Space / Enter で開始・ホールド照準＆離して射撃・再挑戦、F でF-MODE）
             window.addEventListener('keydown', (e) => {
-                if (e.code === 'KeyF') triggerFMode();
+                if (e.repeat) return;
+                if (!isPCEnvironment) {
+                    isPCEnvironment = true;
+                    updatePcHintVisibility();
+                }
+                if (e.code === 'KeyF') {
+                    triggerFMode();
+                    return;
+                }
                 if (e.code === 'Space' || e.code === 'Enter') {
-                    if (state.phase === 'TITLE') startRound(false);
-                    else if (state.phase === 'AIM') shoot();
-                    else if (state.phase === 'RESULT') startRound(true);
+                    if (!shareModal.classList.contains('hidden')) return;
+                    if (document.activeElement && (document.activeElement.tagName === 'BUTTON' || document.activeElement.tagName === 'A')) {
+                        return;
+                    }
+                    e.preventDefault();
+                    if (state.phase === 'TITLE') {
+                        startRound(false);
+                    } else if (state.phase === 'AIM') {
+                        state.keyAimHolding = true;
+                    } else if (state.phase === 'RESULT') {
+                        startRound(true);
+                    }
+                }
+            });
+
+            window.addEventListener('keyup', (e) => {
+                if (e.code === 'Space' || e.code === 'Enter') {
+                    if (state.keyAimHolding) {
+                        state.keyAimHolding = false;
+                        if (state.phase === 'AIM') {
+                            shoot();
+                        }
+                    }
                 }
             });
 
             window.addEventListener('resize', handleResize);
 
-            // Init
+            // 初期化
             handleResize();
             buildSkinPattern();
             syncGoldUI();
@@ -1755,3 +2064,4 @@
     </script>
 </body>
 </html>
+```
