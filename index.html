@@ -47,12 +47,19 @@
             color: #422006;
             box-shadow: 0 0 24px rgba(250, 204, 21, 0.7);
         }
-        @keyframes pulseTap {
-            0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.35; transform: scale(0.98); }
+        .stage-btn {
+            background: linear-gradient(135deg, rgba(39, 31, 24, 0.92) 0%, rgba(20, 16, 13, 0.96) 100%);
+            border: 2px solid #a8875a;
+            color: #f3e5ce;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.85);
+            transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
         }
-        .animate-tap-pulse {
-            animation: pulseTap 1.8s ease-in-out infinite;
+        .stage-btn:hover {
+            border-color: #fde047;
+            box-shadow: 0 10px 28px rgba(250, 204, 21, 0.25);
+        }
+        .stage-btn:active {
+            transform: scale(0.96);
         }
         @keyframes popBanner {
             0% { transform: scale(0.5) translateY(12px); opacity: 0; }
@@ -77,6 +84,28 @@
         .animate-headline-slam {
             animation: headlineSlam 0.36s cubic-bezier(0.2, 0.9, 0.3, 1.2) forwards;
         }
+        @keyframes youDeadSlam {
+            0% { transform: scale(1.65); opacity: 0; letter-spacing: 0.35em; filter: blur(6px); }
+            55% { transform: scale(0.98); opacity: 1; letter-spacing: 0.14em; filter: blur(0px); }
+            100% { transform: scale(1); opacity: 1; letter-spacing: 0.16em; filter: blur(0px); }
+        }
+        .animate-you-dead {
+            animation: youDeadSlam 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes bloodPulse {
+            0%, 100% { opacity: 0.94; }
+            50% { opacity: 1; }
+        }
+        .animate-blood-pulse {
+            animation: bloodPulse 2.4s ease-in-out infinite;
+        }
+        @keyframes patrolDangerPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 16px rgba(220, 38, 38, 0.85); }
+            50% { transform: scale(1.04); box-shadow: 0 0 28px rgba(239, 68, 68, 1); }
+        }
+        .animate-patrol-danger {
+            animation: patrolDangerPulse 0.65s ease-in-out infinite;
+        }
         .text-outline-dark {
             text-shadow:
                 0 3px 14px rgba(0, 0, 0, 0.98),
@@ -92,12 +121,28 @@
         .fire-btn:active {
             transform: scale(0.94);
         }
+        .revive-btn {
+            background: radial-gradient(circle at 35% 30%, #f59e0b 0%, #b45309 75%, #78350f 100%);
+            border: 2px solid #fef08a;
+            box-shadow: 0 6px 24px rgba(245, 158, 11, 0.75);
+        }
+        .revive-btn:active {
+            transform: scale(0.94);
+        }
         .share-btn {
             background: linear-gradient(135deg, #18181b 0%, #09090b 100%);
             border: 2px solid #e4e4e7;
             box-shadow: 0 6px 20px rgba(0, 0, 0, 0.8);
         }
         .share-btn:active {
+            transform: scale(0.94);
+        }
+        .menu-back-btn {
+            background: linear-gradient(135deg, #27272a 0%, #18181b 100%);
+            border: 2px solid #a1a1aa;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.8);
+        }
+        .menu-back-btn:active {
             transform: scale(0.94);
         }
         .fmode-btn {
@@ -124,21 +169,43 @@
 
     <canvas id="gameCanvas"></canvas>
 
-    <!-- タイトル画面（「5mm上」と点滅する「TAP TO START」のみのストイック構成） -->
-    <div id="titleScreen" class="fixed inset-0 z-30 flex flex-col items-center justify-center bg-gradient-to-b from-[#1c1510]/90 via-[#0f0c0a]/95 to-black cursor-pointer">
-        <div class="text-center pointer-events-none px-4 flex flex-col items-center">
-            <h1 class="text-6xl sm:text-8xl font-black text-[#f3e5ce] tracking-widest drop-shadow-[0_10px_30px_rgba(0,0,0,0.95)]">
+    <!-- タイトル画面（ステージ選択で即ゲーム開始） -->
+    <div id="titleScreen" class="fixed inset-0 z-30 flex flex-col items-center justify-center bg-gradient-to-b from-[#1c1510]/92 via-[#0f0c0a]/96 to-black px-4">
+        <div class="text-center flex flex-col items-center w-full max-w-md">
+            <h1 class="text-6xl sm:text-8xl font-black text-[#f3e5ce] tracking-widest drop-shadow-[0_10px_30px_rgba(0,0,0,0.95)] pointer-events-none">
                 5mm上
             </h1>
-            <div class="mt-8 sm:mt-10 font-mono-tech text-base sm:text-xl font-bold tracking-[0.28em] text-[#e5d2b3]/90 animate-tap-pulse">
-                TAP TO START
+            <div class="mt-9 sm:mt-11 flex flex-col gap-3.5 w-full max-w-xs sm:max-w-sm">
+                <button id="stage1Btn" type="button" class="stage-btn rounded-2xl px-6 py-4 flex items-center justify-between text-left cursor-pointer">
+                    <div>
+                        <div class="font-mono-tech text-xs tracking-widest text-[#d4b88c]">STAGE 1</div>
+                        <div class="text-xl sm:text-2xl font-black tracking-wider text-white mt-0.5">LAST HAIR</div>
+                    </div>
+                    <span class="font-mono-tech text-lg text-[#fde047]">▶</span>
+                </button>
+                <button id="stage2Btn" type="button" class="stage-btn rounded-2xl px-6 py-4 flex items-center justify-between text-left cursor-pointer">
+                    <div>
+                        <div class="font-mono-tech text-xs tracking-widest text-[#d4b88c]">STAGE 2</div>
+                        <div class="text-xl sm:text-2xl font-black tracking-wider text-white mt-0.5">HOMEWORK</div>
+                    </div>
+                    <span class="font-mono-tech text-lg text-[#fde047]">▶</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- STAGE 2 母親のお仕置き専用 ホラーゲーム風 YOU DEAD 特別暗転 -->
+    <div id="youDeadOverlay" class="hidden fixed inset-0 z-[25] pointer-events-none flex flex-col items-center justify-center bg-[radial-gradient(circle_at_center,rgba(145,0,0,0.85)_0%,rgba(65,0,0,0.95)_58%,rgba(10,0,0,0.99)_100%)] animate-blood-pulse">
+        <div class="text-center px-4 w-full -mt-12 sm:-mt-16">
+            <div class="font-serif text-6xl sm:text-8xl md:text-9xl font-black text-[#dc1414] tracking-[0.16em] drop-shadow-[0_0_38px_rgba(220,20,20,0.95)] animate-you-dead" style="text-shadow: 0 4px 24px rgba(0,0,0,0.98), 0 0 45px rgba(255,0,0,0.85);">
+                YOU DEAD
             </div>
         </div>
     </div>
 
     <!-- 着弾直後の上部計測バナー（Aftermath） -->
     <div id="aftermathBanner" class="hidden fixed inset-x-0 top-3 z-20 pointer-events-none flex flex-col items-center gap-2 px-3">
-        <div class="craft-card rounded-lg px-5 py-2 text-center">
+        <div id="telemetryCard" class="craft-card rounded-lg px-5 py-2 text-center">
             <div id="telemetryText" class="font-mono-tech text-lg sm:text-2xl font-bold text-[#1f160e]">
                 +5.0 mm
             </div>
@@ -157,14 +224,19 @@
     <div id="hudLayer" class="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-3 sm:p-5 opacity-0 transition-opacity duration-200">
         <!-- 上段 -->
         <div class="flex justify-between items-start gap-2">
-            <!-- 左上指令（隠しFモードトリガー兼務・常に1行固定） -->
-            <div id="missionCard" class="craft-card rounded-lg px-3.5 sm:px-4 py-2 pointer-events-auto cursor-pointer shrink-0 whitespace-nowrap">
-                <span class="text-sm sm:text-xl font-black tracking-wider">
-                    <span class="text-[#b91c1c]">5mm上</span>を撃て！
-                </span>
+            <!-- 左上指令（隠しFモードトリガー兼務） -->
+            <div class="flex flex-col items-start gap-1.5 pointer-events-auto">
+                <div id="missionCard" class="craft-card rounded-lg px-3.5 sm:px-4 py-2 cursor-pointer shrink-0 whitespace-nowrap">
+                    <span id="missionText" class="text-sm sm:text-xl font-black tracking-wider">
+                        <span class="text-[#b91c1c]">5mm上</span>を撃て！
+                    </span>
+                </div>
+                <button id="hudTitleBtn" type="button" class="craft-card rounded-lg px-2.5 py-1 font-mono-tech text-[11px] font-bold active:scale-95 transition whitespace-nowrap">
+                    ◀ STAGE
+                </button>
             </div>
 
-            <!-- 右上連勝数＆風速表示（縦並び）＆トグル -->
+            <!-- 右上連勝数＆風速/SWAY表示 -->
             <div class="flex flex-col items-end gap-1.5 pointer-events-auto">
                 <div id="streakCard" class="craft-card rounded-lg px-3 py-1.5 font-mono-tech text-xs sm:text-sm font-bold flex flex-col items-end leading-tight whitespace-nowrap">
                     <div>STREAK: <span id="streakCount" class="text-[#b91c1c] text-sm sm:text-base">0</span></div>
@@ -176,6 +248,13 @@
                 <button id="hudModeBtn" type="button" class="hidden rounded-lg px-3 py-1.5 font-mono-tech text-xs font-bold border border-emerald-400 bg-emerald-950/90 text-emerald-300 shadow active:scale-95 transition whitespace-nowrap">
                     👁️ NORMAL
                 </button>
+            </div>
+        </div>
+
+        <!-- STAGE 2 10連勝以上：お母さん定期パトロール警告HUD -->
+        <div id="patrolAlertHud" class="hidden fixed inset-x-0 top-20 sm:top-24 z-20 pointer-events-none flex justify-center px-3">
+            <div id="patrolAlertBox" class="rounded-xl px-4 py-1.5 font-black text-xs sm:text-base tracking-wider border-2">
+                🚪 気配…
             </div>
         </div>
 
@@ -203,7 +282,7 @@
             </div>
         </div>
 
-        <!-- PC環境（スコープ照準中のみ）左下にさりげなく表示する操作ヒント -->
+        <!-- PC環境（スコープ照準中のみ）左下に表示する操作ヒント -->
         <div id="pcHintLabel" class="hidden fixed left-3 bottom-2 z-20 pointer-events-none font-mono-tech text-[10px] text-white/45 tracking-wider">
             MOUSE: ドラッグ照準 / 左クリック長押し→離して射撃 / SPACE: 発射
         </div>
@@ -211,25 +290,28 @@
 
     <!-- 画面上半分・枠なしリザルトオーバーレイ -->
     <div id="resultBar" class="hidden fixed inset-0 z-30 pointer-events-none">
-        <div class="fixed inset-x-0 top-7 sm:top-9 flex flex-col items-center text-center px-4">
+        <div id="resultContainer" class="fixed inset-x-0 top-7 sm:top-9 flex flex-col items-center text-center px-4">
             <!-- 1行目：ステータス + 測定値 + 誤差 -->
             <div id="resStep1" class="opacity-0 font-mono-tech text-base sm:text-2xl font-bold tracking-wider text-outline-dark">
                 TOO HIGH! +8.4mm (誤差 +3.4mm)
             </div>
 
-            <!-- 2行目：枠なしの大きな1行メインコメント -->
-            <div id="resStep2" class="opacity-0 mt-1.5 sm:mt-2.5 text-4xl sm:text-6xl font-black tracking-widest text-white text-outline-dark whitespace-nowrap">
+            <!-- 2行目：枠なしの大きなメインコメント -->
+            <div id="resStep2" class="opacity-0 mt-1.5 sm:mt-2.5 text-3xl sm:text-6xl font-black tracking-widest text-white text-outline-dark">
                 ビビりすぎ
             </div>
 
-            <!-- 3行目：毛に重ならないようメインコメント直下に配置するボタン群 -->
-            <div id="resStep3" class="opacity-0 mt-4 sm:mt-5 flex flex-wrap items-center justify-center gap-3 sm:gap-4 pointer-events-none">
-                <button id="nextBtn" type="button" class="fire-btn px-6 sm:px-8 py-2.5 sm:py-3 rounded-2xl text-white font-black text-base sm:text-lg tracking-widest transition">
+            <!-- 3行目：ボタン群 -->
+            <div id="resStep3" class="opacity-0 mt-4 sm:mt-5 flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 pointer-events-none">
+                <button id="nextBtn" type="button" class="fire-btn px-5 sm:px-8 py-2.5 sm:py-3 rounded-2xl text-white font-black text-sm sm:text-lg tracking-widest transition">
                     再挑戦 ↻
                 </button>
-                <button id="shareBtn" type="button" class="share-btn px-5 sm:px-7 py-2.5 sm:py-3 rounded-2xl text-white font-black text-base sm:text-lg tracking-wider transition flex items-center gap-2">
-                    <span class="font-mono-tech text-lg sm:text-xl">𝕏</span>
+                <button id="shareBtn" type="button" class="share-btn px-4 sm:px-7 py-2.5 sm:py-3 rounded-2xl text-white font-black text-sm sm:text-lg tracking-wider transition flex items-center gap-2">
+                    <span class="font-mono-tech text-base sm:text-xl">𝕏</span>
                     <span>画像シェア</span>
+                </button>
+                <button id="resTitleBtn" type="button" class="menu-back-btn px-4 sm:px-6 py-2.5 sm:py-3 rounded-2xl text-zinc-200 font-bold text-sm sm:text-base tracking-wider transition">
+                    STAGE選択
                 </button>
             </div>
         </div>
@@ -265,13 +347,21 @@
             const ctx = canvas.getContext('2d');
 
             const titleScreen = document.getElementById('titleScreen');
+            const stage1Btn = document.getElementById('stage1Btn');
+            const stage2Btn = document.getElementById('stage2Btn');
+            const youDeadOverlay = document.getElementById('youDeadOverlay');
+
             const hudLayer = document.getElementById('hudLayer');
             const missionCard = document.getElementById('missionCard');
+            const missionText = document.getElementById('missionText');
+            const hudTitleBtn = document.getElementById('hudTitleBtn');
             const streakCard = document.getElementById('streakCard');
             const streakCountEl = document.getElementById('streakCount');
             const windDisplayEl = document.getElementById('windDisplay');
             const bgmBtn = document.getElementById('bgmBtn');
             const hudModeBtn = document.getElementById('hudModeBtn');
+            const patrolAlertHud = document.getElementById('patrolAlertHud');
+            const patrolAlertBox = document.getElementById('patrolAlertBox');
             const pcHintLabel = document.getElementById('pcHintLabel');
 
             const fModeBtn = document.getElementById('fModeBtn');
@@ -281,17 +371,20 @@
             const fModeStatusLabel = document.getElementById('fModeStatusLabel');
 
             const aftermathBanner = document.getElementById('aftermathBanner');
+            const telemetryCard = document.getElementById('telemetryCard');
             const telemetryText = document.getElementById('telemetryText');
             const specialBanner = document.getElementById('specialBanner');
             const specialBannerTitle = document.getElementById('specialBannerTitle');
             const specialBannerSub = document.getElementById('specialBannerSub');
 
             const resultBar = document.getElementById('resultBar');
+            const resultContainer = document.getElementById('resultContainer');
             const resStep1 = document.getElementById('resStep1');
             const resStep2 = document.getElementById('resStep2');
             const resStep3 = document.getElementById('resStep3');
             const nextBtn = document.getElementById('nextBtn');
             const shareBtn = document.getElementById('shareBtn');
+            const resTitleBtn = document.getElementById('resTitleBtn');
 
             const shareModal = document.getElementById('shareModal');
             const sharePreviewImg = document.getElementById('sharePreviewImg');
@@ -311,7 +404,9 @@
                 aimZoom: 2.45,
                 focusOffsetY: 32,
                 hairLen: 44,
-                dragSensitivity: 0.85 // トラックパッド相対移動の精密感度倍率
+                pencilLen: 158,
+                pencilBaseAngle: 0.56,
+                dragSensitivity: 0.85
             };
 
             let storedNVUnlocked = false;
@@ -321,7 +416,6 @@
                 storedBestStreak = parseInt(localStorage.getItem('5mm_best_streak') || '0', 10) || 0;
             } catch (e) {}
 
-            // PC環境判定（pointer: fine、または実際のマウス/キーボード操作で有効化）
             let isPCEnvironment = false;
             try {
                 if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
@@ -330,6 +424,7 @@
             } catch (e) {}
 
             const state = {
+                stage: 1, // 1: LAST HAIR | 2: HOMEWORK
                 phase: 'TITLE', // TITLE | ZOOM | AIM | FLIGHT | AFTERMATH | RESULT
                 width: window.innerWidth || 800,
                 height: window.innerHeight || 600,
@@ -337,7 +432,10 @@
                 time: 0,
                 phaseTimer: 0,
                 zoom: 0.55,
-                breathZoomBonus: 0,
+                camPanX: 0,
+                camPanY: 0,
+                initCamPanX: 0,
+                initCamPanY: 0,
 
                 streak: 0,
                 bestStreak: storedBestStreak,
@@ -346,7 +444,6 @@
                 nightVision: false,
                 bgmOn: true,
 
-                // トラックパッド方式（相対移動）用アンカー座標
                 touchId: null,
                 touchAnchorX: 0,
                 touchAnchorY: 0,
@@ -375,6 +472,7 @@
                 fTime: 3.0,
 
                 wind: 1.2,
+                // STAGE 1 用座標
                 headX: 400,
                 headTopY: 350,
                 hairAngle: 0.06,
@@ -387,6 +485,56 @@
                 shotBend: 0.06,
                 glassTilt: 0,
                 bump: null,
+
+                // STAGE 2 用座標（正面宿題少年・右上掲げ鉛筆・床・窓破壊＆柴犬・壁掛け時計・壁穴・本棚散乱・母親4段階お仕置き・10連勝定期パトロール）
+                boyX: 350,
+                boyHeadY: 375,
+                floorY: 560,
+                pencilBaseX: 422,
+                pencilBaseY: 428,
+                pencilAngle: 0.56,
+                pencilVel: 0,
+                pencilBroken: false,
+                pencilSharpened: false,
+                pencilSharpenAnim: 0,
+                pencilSnapT: 0,
+                pencilTopShard: null,
+                shavings: [],
+                boyHappy: false,
+                boyHappyT: 0,
+                boyShocked: false,
+
+                windowBroken: false,
+                windowBreakHole: null,
+                windowShards: [],
+                dogPeekT: 0,
+
+                clockX: 165,
+                clockY: 255,
+                clockR: 32,
+                clockState: 'INTACT', // INTACT | FALLING | SHATTERED
+                clockFallY: 255,
+                clockFallVy: 0,
+                clockFallRot: 0,
+                clockShards: [],
+                bookshelfX: 540,
+                bookshelfY: 230,
+                bookshelfW: 112,
+                bookshelfH: 255,
+                bookshelfHitSlots: [],
+                scatteredBooks: [],
+                wallHoles: [],
+                floorHoles: [],
+                motherState: null,
+
+                // STAGE 2 10連勝以上：お母さんの定期パトロール状態
+                patrolActive: false,
+                patrolTimer: 0,
+                patrolState: 'CLOSED', // CLOSED | CREAK | WATCHING | CLOSING
+                doorOpenRatio: 0,
+                motherPeekRatio: 0,
+                patrolCreakPlayed: false,
+                patrolWatchPlayed: false,
 
                 bullet: null,
                 rings: [],
@@ -412,7 +560,6 @@
                 }
             }
 
-            // 現在の毛先先端座標をリアルタイム算出（なびき連動基準）
             function getHairTipPosition(bendVal) {
                 const rx = state.headX;
                 const ry = state.headTopY + 2;
@@ -425,17 +572,41 @@
                 };
             }
 
-            // 風速表示の更新（0.8m/s 〜 6.5m/s スケール + 風向き矢印）
+            function getPencilTipPosition(angVal) {
+                const bx = state.pencilBaseX;
+                const by = state.pencilBaseY;
+                const ang = (typeof angVal === 'number') ? angVal : state.pencilAngle;
+                return {
+                    bx: bx,
+                    by: by,
+                    ang: ang,
+                    tipX: bx + Math.sin(ang) * CFG.pencilLen,
+                    tipY: by - Math.cos(ang) * CFG.pencilLen
+                };
+            }
+
             function syncWindUI() {
+                if (state.stage === 2) {
+                    if (state.streak >= 10) {
+                        windDisplayEl.textContent = '👀 母親定期巡回中';
+                        windDisplayEl.className = 'text-[#b91c1c] text-[11px] sm:text-xs mt-0.5 font-black';
+                    } else {
+                        windDisplayEl.textContent = 'SWAY（室内）';
+                        windDisplayEl.className = state.goldUnlocked
+                            ? 'text-[#92400e] text-[11px] sm:text-xs mt-0.5'
+                            : 'text-[#0369a1] text-[11px] sm:text-xs mt-0.5';
+                    }
+                    return;
+                }
                 const ms = (Math.abs(state.wind) * 1.48).toFixed(1);
                 const arrow = state.wind >= 0 ? '→' : '←';
                 windDisplayEl.textContent = `WIND ${ms}m/s ${arrow}`;
                 if (state.goldUnlocked) {
-                    windDisplayEl.className = 'text-[#92400e]';
+                    windDisplayEl.className = 'text-[#92400e] text-[11px] sm:text-xs mt-0.5';
                 } else if (Math.abs(state.wind) >= 3.2) {
-                    windDisplayEl.className = 'text-[#b91c1c]';
+                    windDisplayEl.className = 'text-[#b91c1c] text-[11px] sm:text-xs mt-0.5';
                 } else {
-                    windDisplayEl.className = 'text-[#0369a1]';
+                    windDisplayEl.className = 'text-[#0369a1] text-[11px] sm:text-xs mt-0.5';
                 }
             }
 
@@ -623,6 +794,85 @@
                 } catch (e) {}
             }
 
+            function playDoorCreak() {
+                if (!audioCtx) return;
+                try {
+                    const now = audioCtx.currentTime;
+                    const osc = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(145, now);
+                    osc.frequency.linearRampToValueAtTime(215, now + 0.18);
+                    osc.frequency.linearRampToValueAtTime(175, now + 0.36);
+                    g.gain.setValueAtTime(0.001, now);
+                    g.gain.linearRampToValueAtTime(0.14, now + 0.05);
+                    g.gain.exponentialRampToValueAtTime(0.002, now + 0.38);
+                    osc.connect(g);
+                    g.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                } catch (e) {}
+            }
+
+            function playGlassShatter() {
+                if (!audioCtx) return;
+                try {
+                    const now = audioCtx.currentTime;
+                    const freqs = [2400, 3150, 1890, 4120, 2760, 1520];
+                    freqs.forEach((f, i) => {
+                        const osc = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(f, now + i * 0.018);
+                        osc.frequency.exponentialRampToValueAtTime(f * 0.35, now + i * 0.018 + 0.22);
+                        g.gain.setValueAtTime(0.18, now + i * 0.018);
+                        g.gain.exponentialRampToValueAtTime(0.002, now + i * 0.018 + 0.24);
+                        osc.connect(g);
+                        g.connect(audioCtx.destination);
+                        osc.start(now + i * 0.018);
+                        osc.stop(now + i * 0.018 + 0.26);
+                    });
+                } catch (e) {}
+            }
+
+            function playDogWhine() {
+                if (!audioCtx) return;
+                try {
+                    const now = audioCtx.currentTime + 0.28;
+                    const osc = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(580, now);
+                    osc.frequency.exponentialRampToValueAtTime(840, now + 0.14);
+                    osc.frequency.exponentialRampToValueAtTime(490, now + 0.42);
+                    g.gain.setValueAtTime(0.001, now);
+                    g.gain.linearRampToValueAtTime(0.16, now + 0.06);
+                    g.gain.exponentialRampToValueAtTime(0.002, now + 0.44);
+                    osc.connect(g);
+                    g.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.46);
+                } catch (e) {}
+            }
+
+            function playHeavyImpact() {
+                if (!audioCtx) return;
+                try {
+                    const now = audioCtx.currentTime;
+                    const osc = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(115, now);
+                    osc.frequency.exponentialRampToValueAtTime(22, now + 0.42);
+                    g.gain.setValueAtTime(0.95, now);
+                    g.gain.exponentialRampToValueAtTime(0.005, now + 0.46);
+                    osc.connect(g);
+                    g.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.48);
+                } catch (e) {}
+            }
+
             // ==========================================
             // リサイズ & UI同期
             // ==========================================
@@ -632,11 +882,33 @@
                 state.dpr = Math.min(window.devicePixelRatio || 1, 2);
                 canvas.width = Math.floor(state.width * state.dpr);
                 canvas.height = Math.floor(state.height * state.dpr);
+
+                // STAGE 1 座標
                 state.headX = state.width * 0.5;
                 state.headTopY = state.height * 0.56 + 35;
+
+                // STAGE 2 座標（正面の男の子・右上掲げ鉛筆・床・窓・壁掛け時計・本棚）
+                state.boyX = state.width * 0.5 - 38;
+                state.boyHeadY = state.height * 0.56 + 22;
+                state.floorY = state.boyHeadY + 215;
+                state.pencilBaseX = state.boyX + 68;
+                state.pencilBaseY = state.boyHeadY + 46;
+
+                state.clockX = state.boyX - 148;
+                state.clockY = state.boyHeadY - 145;
+                state.clockR = 32;
+
+                state.bookshelfX = state.boyX + 185;
+                state.bookshelfY = state.floorY - 255;
+                state.bookshelfW = 112;
+                state.bookshelfH = 255;
             }
 
             function syncModeUI() {
+                if (state.stage === 2) {
+                    hudModeBtn.classList.add('hidden');
+                    return;
+                }
                 if (state.nvUnlocked) {
                     hudModeBtn.classList.remove('hidden');
                 }
@@ -644,9 +916,9 @@
                 hudModeBtn.textContent = label;
 
                 if (state.nightVision) {
-                    hudModeBtn.className = 'rounded-lg px-3 py-1.5 font-mono-tech text-xs font-bold border border-emerald-300 bg-emerald-500 text-black shadow active:scale-95 transition';
+                    hudModeBtn.className = 'rounded-lg px-3 py-1.5 font-mono-tech text-xs font-bold border border-emerald-300 bg-emerald-500 text-black shadow active:scale-95 transition whitespace-nowrap';
                 } else {
-                    hudModeBtn.className = 'rounded-lg px-3 py-1.5 font-mono-tech text-xs font-bold border border-emerald-400 bg-emerald-950/90 text-emerald-300 shadow active:scale-95 transition';
+                    hudModeBtn.className = 'rounded-lg px-3 py-1.5 font-mono-tech text-xs font-bold border border-emerald-400 bg-emerald-950/90 text-emerald-300 shadow active:scale-95 transition whitespace-nowrap';
                 }
             }
 
@@ -665,10 +937,27 @@
                 syncWindUI();
             }
 
-            // 5連勝以降の完全不透明クラウド生成
+            function syncPatrolHUD() {
+                if (state.stage !== 2 || !state.patrolActive || state.phase !== 'AIM') {
+                    patrolAlertHud.classList.add('hidden');
+                    return;
+                }
+                if (state.patrolState === 'CREAK') {
+                    patrolAlertHud.classList.remove('hidden');
+                    patrolAlertBox.textContent = '🚪 気配…（ドアが開きかけている！）';
+                    patrolAlertBox.className = 'rounded-xl px-4 py-1.5 font-black text-xs sm:text-base tracking-wider border-2 bg-amber-950/95 border-amber-400 text-amber-300 shadow-lg';
+                } else if (state.patrolState === 'WATCHING') {
+                    patrolAlertHud.classList.remove('hidden');
+                    patrolAlertBox.textContent = '👀 お母さん監視中！今撃つな！';
+                    patrolAlertBox.className = 'rounded-xl px-4 py-1.5 font-black text-xs sm:text-base tracking-wider border-2 bg-red-950/95 border-red-400 text-red-200 animate-patrol-danger';
+                } else {
+                    patrolAlertHud.classList.add('hidden');
+                }
+            }
+
             function spawnClouds() {
                 state.clouds = [];
-                if (state.streak < 5) return;
+                if (state.stage !== 1 || state.streak < 5) return;
                 const count = Math.min(8, 3 + Math.floor((state.streak - 5) * 0.7));
                 const cx = state.headX;
                 const hairMidY = state.headTopY - CFG.hairLen * 0.5;
@@ -692,9 +981,43 @@
                 }
             }
 
+            function returnToTitle() {
+                stopBGM();
+                resultSeqTimers.forEach(id => clearTimeout(id));
+                resultSeqTimers = [];
+                state.phase = 'TITLE';
+                state.motherState = null;
+                state.patrolActive = false;
+                state.patrolState = 'CLOSED';
+                state.doorOpenRatio = 0;
+                state.motherPeekRatio = 0;
+                state.wallHoles = [];
+                state.floorHoles = [];
+                state.windowBroken = false;
+                state.windowBreakHole = null;
+                state.windowShards = [];
+                state.dogPeekT = 0;
+                state.clockState = 'INTACT';
+                state.clockShards = [];
+                state.bookshelfHitSlots = [];
+                state.scatteredBooks = [];
+                hudLayer.classList.add('opacity-0');
+                patrolAlertHud.classList.add('hidden');
+                aftermathBanner.classList.add('hidden');
+                specialBanner.classList.add('hidden');
+                resultBar.classList.add('hidden');
+                youDeadOverlay.classList.add('hidden');
+                shareModal.classList.add('hidden');
+                titleScreen.classList.remove('hidden');
+                updatePcHintVisibility();
+            }
+
             function startRound(skipZoom) {
                 ensureAudio();
                 handleResize();
+                if (state.stage === 2) {
+                    state.nightVision = false;
+                }
                 syncGoldUI();
                 syncModeUI();
                 spawnClouds();
@@ -705,12 +1028,17 @@
                 state.lastHoverMouseX = null;
                 state.lastHoverMouseY = null;
                 state.keyAimHolding = false;
-                state.breathZoomBonus = 0;
                 state.fActive = false;
                 state.fUsed = false;
                 state.fTime = 3.0;
+                state.camPanX = 0;
+                state.camPanY = 0;
+                state.initCamPanX = 0;
+                state.initCamPanY = 0;
 
-                if (state.nightVision) {
+                missionText.innerHTML = '<span class="text-[#b91c1c]">5mm上</span>を撃て！';
+
+                if (state.stage === 1 && state.nightVision) {
                     fModeBtn.disabled = true;
                     fModeBtn.classList.remove('is-active');
                     fModeBtn.textContent = '🔒 F-MODE 封印';
@@ -726,16 +1054,50 @@
                     fModeGaugeBar.style.width = '100%';
                 }
 
-                // 初期照準位置（毛先の少し上にランダムオフセット配置し、指で動かして追い込む）
-                state.targetScreenX = state.width * 0.5 + (Math.random() - 0.5) * 56;
-                state.targetScreenY = state.height * 0.35 + (Math.random() - 0.5) * 28;
+                // 初期照準位置
+                if (state.stage === 1) {
+                    state.targetScreenX = state.width * 0.5 + (Math.random() - 0.5) * 56;
+                    state.targetScreenY = state.height * 0.35 + (Math.random() - 0.5) * 28;
+                } else {
+                    const fx = state.width * 0.5;
+                    const fy = state.height * 0.5 + CFG.focusOffsetY;
+                    const minWorldX = state.boyX - 280;
+                    const maxWorldX = state.boyX + 280;
+                    const minWorldY = state.boyHeadY - 195;
+                    const maxWorldY = state.boyHeadY + 125;
+
+                    const randWorldX = minWorldX + Math.random() * (maxWorldX - minWorldX);
+                    const randWorldY = minWorldY + Math.random() * (maxWorldY - minWorldY);
+
+                    const safeMarginX = state.width * 0.28;
+                    const safeMarginY = state.height * 0.28;
+                    const rawScreenX = fx + (randWorldX - fx) * CFG.aimZoom;
+                    const rawScreenY = fy + (randWorldY - fy) * CFG.aimZoom;
+
+                    state.targetScreenX = Math.max(safeMarginX, Math.min(state.width - safeMarginX, rawScreenX));
+                    state.targetScreenY = Math.max(safeMarginY, Math.min(state.height - safeMarginY, rawScreenY));
+
+                    state.initCamPanX = Math.max(-280, Math.min(280, randWorldX - fx - (state.targetScreenX - fx) / CFG.aimZoom));
+                    state.initCamPanY = Math.max(-240, Math.min(200, randWorldY - fy - (state.targetScreenY - fy) / CFG.aimZoom));
+
+                    if (skipZoom) {
+                        state.camPanX = state.initCamPanX;
+                        state.camPanY = state.initCamPanY;
+                    }
+                }
                 state.scopeX = state.targetScreenX;
                 state.scopeY = state.targetScreenY;
 
-                const maxWind = 3.0 + Math.min(1.4, state.streak * 0.22);
-                state.wind = (Math.random() > 0.45 ? 1 : -1) * (0.6 + Math.random() * (maxWind - 0.6));
+                // STAGE 1 は風あり / STAGE 2 は室内なので無風(0)
+                if (state.stage === 1) {
+                    const maxWind = 3.0 + Math.min(1.4, state.streak * 0.22);
+                    state.wind = (Math.random() > 0.45 ? 1 : -1) * (0.6 + Math.random() * (maxWind - 0.6));
+                } else {
+                    state.wind = 0;
+                }
                 syncWindUI();
 
+                // STAGE 1 リセット
                 state.hairAngle = state.wind * 0.14;
                 state.currentBend = state.hairAngle;
                 state.hairVel = 0;
@@ -743,6 +1105,31 @@
                 state.hairSinged = false;
                 state.glassTilt = 0;
                 state.bump = null;
+
+                // STAGE 2 リセット（壁の弾痕・床の弾痕・割れた窓＆顔を出す犬・落ちた時計・散らばった本は引き継ぐ）
+                state.pencilAngle = CFG.pencilBaseAngle;
+                state.pencilVel = 0;
+                state.pencilBroken = false;
+                state.pencilSharpened = false;
+                state.pencilSharpenAnim = 0;
+                state.pencilSnapT = 0;
+                state.pencilTopShard = null;
+                state.shavings = [];
+                state.boyHappy = false;
+                state.boyHappyT = 0;
+                state.boyShocked = false;
+                state.motherState = null;
+
+                // STAGE 2 10連勝以上：お母さんの定期パトロール初期化
+                state.patrolActive = (state.stage === 2 && state.streak >= 10);
+                state.patrolTimer = 0.6 + Math.random() * 0.9;
+                state.patrolState = 'CLOSED';
+                state.doorOpenRatio = 0;
+                state.motherPeekRatio = 0;
+                state.patrolCreakPlayed = false;
+                state.patrolWatchPlayed = false;
+                patrolAlertHud.classList.add('hidden');
+
                 state.bullet = null;
                 state.rings = [];
                 state.particles = [];
@@ -751,15 +1138,17 @@
 
                 titleScreen.classList.add('hidden');
                 resultBar.classList.add('hidden');
+                youDeadOverlay.classList.add('hidden');
                 shareModal.classList.add('hidden');
                 cachedShareBlob = null;
                 cachedShareDataUrl = '';
                 resultSeqTimers.forEach(id => clearTimeout(id));
                 resultSeqTimers = [];
 
+                resultContainer.className = 'fixed inset-x-0 top-7 sm:top-9 flex flex-col items-center text-center px-4';
                 resStep1.className = 'opacity-0 font-mono-tech text-base sm:text-2xl font-bold tracking-wider text-outline-dark';
-                resStep2.className = 'opacity-0 mt-1.5 sm:mt-2.5 text-4xl sm:text-6xl font-black tracking-widest text-white text-outline-dark whitespace-nowrap';
-                resStep3.className = 'opacity-0 mt-4 sm:mt-5 flex flex-wrap items-center justify-center gap-3 sm:gap-4 pointer-events-none';
+                resStep2.className = 'opacity-0 mt-1.5 sm:mt-2.5 text-3xl sm:text-6xl font-black tracking-widest text-white text-outline-dark';
+                resStep3.className = 'opacity-0 mt-4 sm:mt-5 flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 pointer-events-none';
                 aftermathBanner.classList.add('hidden');
                 specialBanner.classList.add('hidden');
 
@@ -783,13 +1172,13 @@
                 const fx = state.width * 0.5;
                 const fy = state.height * 0.5 + CFG.focusOffsetY;
                 return {
-                    x: fx + (sx - fx) / state.zoom,
-                    y: fy + (sy - fy) / state.zoom
+                    x: fx + (sx - fx) / state.zoom + state.camPanX,
+                    y: fy + (sy - fy) / state.zoom + state.camPanY
                 };
             }
 
             function triggerFMode() {
-                if (state.phase !== 'AIM' || state.nightVision || state.fActive || state.fUsed) return;
+                if (state.phase !== 'AIM' || (state.stage === 1 && state.nightVision) || state.fActive || state.fUsed) return;
                 ensureAudio();
                 playSfxTone([440, 660, 880, 1320], 0.28);
                 state.fActive = true;
@@ -812,20 +1201,34 @@
                 state.touchId = null;
                 state.fActive = false;
                 fModeBtn.classList.remove('is-active');
+                patrolAlertHud.classList.add('hidden');
 
                 const aimSx = state.scopeX + state.swayX;
                 const aimSy = state.scopeY + state.swayY;
                 const worldPt = screenToWorld(aimSx, aimSy);
                 const startPt = screenToWorld(state.width * 0.5, state.height * 0.94);
 
-                // 発射した瞬間の「なびいている毛先先端座標」をフリーズして基準にする
-                const hairPos = getHairTipPosition(state.currentBend);
-                state.shotBend = state.currentBend;
-                state.shotTipX = hairPos.tipX;
-                state.shotTipY = hairPos.tipY;
+                let tipX, tipY, mmAbove;
+                if (state.stage === 1) {
+                    const hairPos = getHairTipPosition(state.currentBend);
+                    state.shotBend = state.currentBend;
+                    state.shotTipX = hairPos.tipX;
+                    state.shotTipY = hairPos.tipY;
+                    tipX = hairPos.tipX;
+                    tipY = hairPos.tipY;
+                    mmAbove = (tipY - worldPt.y) / CFG.pxPerMm;
+                } else {
+                    const penPos = getPencilTipPosition(state.pencilAngle);
+                    tipX = penPos.tipX;
+                    tipY = penPos.tipY;
+                    mmAbove = (tipY - worldPt.y) / CFG.pxPerMm;
+                }
 
-                const tipY = hairPos.tipY;
-                const mmAbove = (tipY - worldPt.y) / CFG.pxPerMm;
+                const caughtDuringPatrol = (
+                    state.stage === 2 &&
+                    state.patrolActive &&
+                    state.patrolState === 'WATCHING'
+                );
 
                 state.phase = 'FLIGHT';
                 updatePcHintVisibility();
@@ -837,23 +1240,74 @@
                     startY: startPt.y,
                     x: worldPt.x,
                     y: worldPt.y,
-                    tipX: hairPos.tipX,
+                    tipX: tipX,
                     tipY: tipY,
                     mm: mmAbove,
                     t: 0,
-                    dur: 0.34
+                    dur: 0.34,
+                    willIntercept: caughtDuringPatrol,
+                    caughtDuringPatrol: caughtDuringPatrol
                 };
+
+                // STAGE 2: 子供（頭・胴体・足）または顔を出したワンちゃんに向かう軌道、または母親パトロール監視中なら飛行終盤に母親が割り込む
+                if (state.stage === 2 && !caughtDuringPatrol) {
+                    const penPos = getPencilTipPosition(state.pencilAngle);
+                    const displayMm = Number(mmAbove.toFixed(1));
+                    const horizDiffMm = Math.abs(worldPt.x - tipX) / CFG.pxPerMm;
+                    const isClear = (displayMm >= 4.5 && displayMm <= 5.5 && horizDiffMm <= 5.5);
+                    const distToPencil = distToSegment(worldPt.x, worldPt.y, penPos.bx, penPos.by, penPos.tipX, penPos.tipY);
+                    const hitPencil = (!isClear && distToPencil <= 12);
+
+                    const winX = state.boyX - 300;
+                    const winY = state.boyHeadY - 185;
+                    const winW = 102;
+                    const winH = 148;
+                    const dogHeadCx = winX + winW * 0.56;
+                    const dogHeadCy = winY + winH - 22;
+                    const hitDog = (
+                        state.windowBroken &&
+                        Math.hypot((worldPt.x - dogHeadCx) / 28, (worldPt.y - dogHeadCy) / 26) <= 1.15
+                    );
+
+                    const bx = state.boyX;
+                    const hy = state.boyHeadY;
+                    const headDist = Math.hypot((worldPt.x - bx) / 46, (worldPt.y - hy) / 50);
+                    const bodyHit = (
+                        worldPt.x >= bx - 56 && worldPt.x <= bx + 56 &&
+                        worldPt.y >= hy + 38 && worldPt.y <= hy + 150
+                    );
+                    const legsHit = (
+                        worldPt.x >= bx - 44 && worldPt.x <= bx + 44 &&
+                        worldPt.y >= hy + 132 && worldPt.y <= state.floorY + 4
+                    );
+                    const hitBoy = (!isClear && !hitPencil && (headDist <= 1.04 || bodyHit || legsHit));
+
+                    if (hitBoy || hitDog) {
+                        state.bullet.willIntercept = true;
+                    }
+                }
             }
 
-            function evaluateBulletPass() {
+            function distToSegment(px, py, x1, y1, x2, y2) {
+                const l2 = (x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1);
+                if (l2 === 0) return Math.hypot(px - x1, py - y1);
+                let t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2;
+                t = Math.max(0, Math.min(1, t));
+                return Math.hypot(px - (x1 + t * (x2 - x1)), py - (y1 + t * (y2 - y1)));
+            }
+
+            // ==========================================
+            // STAGE 1 着弾判定（5連勝のみ「黄金装備解禁！」、他は完全維持）
+            // ==========================================
+            function evaluateStage1Pass() {
                 const b = state.bullet;
                 const mm = b.mm;
                 const displayMm = Number(mm.toFixed(1));
-                const signedDiff = displayMm - 5.0;
+                const signedDiff = Number((displayMm - 5.0).toFixed(1));
                 const absDiff = Math.abs(signedDiff);
 
                 const isJust5 = (displayMm === 5.0);
-                const isClear = (mm >= 4.5 && mm <= 5.5);
+                const isClear = (displayMm >= 4.5 && displayMm <= 5.5);
 
                 const dx = (b.x - state.headX) / 104;
                 const dy = (b.y - (state.headTopY + 115)) / 115;
@@ -886,9 +1340,7 @@
                         unlocked10Reward = true;
                         try { localStorage.setItem('5mm_nv_unlocked', '1'); } catch (e) {}
                     }
-                    if (state.streak >= 10) {
-                        state.nightVision = true;
-                    }
+                    if (state.streak >= 10) state.nightVision = true;
                     syncGoldUI();
                     syncModeUI();
 
@@ -923,7 +1375,7 @@
                             ang: Math.atan2(by - (state.headTopY + 120), bx - state.headX) + Math.PI * 0.5
                         };
                         state.hairVel = 36;
-                    } else if (mm < 4.5) {
+                    } else if (displayMm < 4.5 && Math.abs(b.x - b.tipX) <= 34) {
                         state.hairSinged = true;
                         state.hairShake = 1.2;
                         state.hairVel = 40;
@@ -938,7 +1390,7 @@
                     headline = '暗視スコープ解放！';
                 } else if (unlocked5Reward) {
                     badge = '5 STREAK UPGRADE!';
-                    headline = '黄金装備＆濃霧解禁！';
+                    headline = '黄金装備解禁！';
                 } else if (isJust5) {
                     badge = 'JUST 5.0mm!';
                     headline = 'お前は別格だ';
@@ -948,7 +1400,10 @@
                 } else if (hitHead) {
                     badge = 'HIT HEAD!';
                     headline = '謝ったら？';
-                } else if (mm < 4.5) {
+                } else if (Math.abs(b.x - b.tipX) > 48) {
+                    badge = 'OFF TARGET!';
+                    headline = '目閉じてる？';
+                } else if (displayMm < 4.5) {
                     badge = 'TOO LOW!';
                     headline = '殺す気？';
                 } else {
@@ -957,10 +1412,12 @@
                 }
 
                 state.lastOutcome = {
+                    stage: 1,
                     isClear,
                     isJust5,
                     unlocked5Reward,
                     unlocked10Reward,
+                    motherIntercepted: false,
                     mm,
                     signedDiff,
                     absDiff,
@@ -998,6 +1455,385 @@
                 }
             }
 
+            // ==========================================
+            // STAGE 2 (HOMEWORK) 着弾判定
+            // ==========================================
+            function evaluateStage2Pass() {
+                const b = state.bullet;
+                const penPos = getPencilTipPosition(state.pencilAngle);
+                const mm = b.mm;
+                const displayMm = Number(mm.toFixed(1));
+                const signedDiff = Number((displayMm - 5.0).toFixed(1));
+                const absDiff = Math.abs(signedDiff);
+
+                const horizDiffPx = Math.abs(b.x - b.tipX);
+                const horizDiffMm = horizDiffPx / CFG.pxPerMm;
+                const horizOk = horizDiffMm <= 5.5;
+
+                const isJust5 = (!b.caughtDuringPatrol && displayMm === 5.0 && horizOk);
+                const isClear = (!b.caughtDuringPatrol && displayMm >= 4.5 && displayMm <= 5.5 && horizOk);
+
+                const distToClock = Math.hypot(b.x - state.clockX, b.y - state.clockY);
+                const hitClock = (state.clockState === 'INTACT' && distToClock <= state.clockR + 10);
+
+                // 窓の座標（結果画面で見切れないよう左へ配置、時計と重ならない間隔）
+                const winX = state.boyX - 300;
+                const winY = state.boyHeadY - 185;
+                const winW = 102;
+                const winH = 148;
+                const dogHeadCx = winX + winW * 0.56;
+                const dogHeadCy = winY + winH - 22;
+
+                // すでに窓が割れて柴犬が顔を出している状態でワンちゃんを撃った判定
+                const hitDog = (
+                    state.windowBroken &&
+                    Math.hypot((b.x - dogHeadCx) / 28, (b.y - dogHeadCy) / 26) <= 1.15
+                );
+                const hitWindow = (
+                    !hitDog &&
+                    b.x >= winX - 6 && b.x <= winX + winW + 6 &&
+                    b.y >= winY - 6 && b.y <= winY + winH + 6
+                );
+
+                const distToPencil = distToSegment(b.x, b.y, penPos.bx, penPos.by, penPos.tipX, penPos.tipY);
+                const hitPencil = (!isClear && distToPencil <= 12);
+
+                const hitBookshelf = (
+                    b.x >= state.bookshelfX &&
+                    b.x <= state.bookshelfX + state.bookshelfW &&
+                    b.y >= state.bookshelfY &&
+                    b.y <= state.bookshelfY + state.bookshelfH
+                );
+
+                const bx = state.boyX;
+                const hy = state.boyHeadY;
+                const headDist = Math.hypot((b.x - bx) / 46, (b.y - hy) / 50);
+                const bodyHit = (
+                    b.x >= bx - 56 && b.x <= bx + 56 &&
+                    b.y >= hy + 38 && b.y <= hy + 150
+                );
+                const legsHit = (
+                    b.x >= bx - 44 && b.x <= bx + 44 &&
+                    b.y >= hy + 132 && b.y <= state.floorY + 4
+                );
+                const hitBoy = (!isClear && !hitPencil && (headDist <= 1.04 || bodyHit || legsHit));
+
+                const ringColor = (state.goldUnlocked || isJust5)
+                    ? 'rgba(250, 204, 21,'
+                    : (isClear ? 'rgba(34, 197, 94,' : 'rgba(239, 68, 68,');
+
+                const ringCount = isJust5 ? 3 : 1;
+                for (let i = 0; i < ringCount; i++) {
+                    state.rings.push({
+                        x: b.x,
+                        y: b.y,
+                        r: 8 + i * 16,
+                        maxR: isJust5 ? 210 + i * 40 : 130,
+                        alpha: 0.95,
+                        color: ringColor
+                    });
+                }
+
+                let unlocked5Reward = false;
+                let unlocked10Reward = false;
+                let badge = 'FAILED';
+                let headline = '';
+                let motherIntercepted = false;
+
+                if (isClear) {
+                    state.streak += 1;
+                    if (state.streak === 5) unlocked5Reward = true;
+                    if (state.streak === 10) unlocked10Reward = true;
+                    syncGoldUI();
+                    syncModeUI();
+
+                    state.pencilVel = 26;
+                    state.pencilSharpened = true;
+                    state.pencilSharpenAnim = 0;
+                    state.boyHappy = true;
+                    state.boyHappyT = 0;
+                    state.boyShocked = false;
+                    state.flash = Math.max(state.flash, isJust5 ? 0.95 : 0.72);
+                    state.shake = Math.max(state.shake, isJust5 ? 16 : 10);
+
+                    const sparkCount = isJust5 ? 58 : 38;
+                    for (let i = 0; i < sparkCount; i++) {
+                        const ang = -Math.PI * 0.9 + Math.random() * Math.PI * 1.6;
+                        const spd = 90 + Math.random() * 260;
+                        state.shavings.push({
+                            x: penPos.tipX,
+                            y: penPos.tipY + 8,
+                            vx: Math.cos(ang) * spd,
+                            vy: Math.sin(ang) * spd - 90,
+                            rot: Math.random() * Math.PI * 2,
+                            vRot: (Math.random() - 0.5) * 18,
+                            size: 5 + Math.random() * 5,
+                            alpha: 1.0
+                        });
+                    }
+                    for (let i = 0; i < (isJust5 ? 48 : 28); i++) {
+                        const ang = Math.random() * Math.PI * 2;
+                        const spd = 70 + Math.random() * 280;
+                        state.particles.push({
+                            x: penPos.tipX,
+                            y: penPos.tipY,
+                            vx: Math.cos(ang) * spd,
+                            vy: Math.sin(ang) * spd - 60,
+                            size: isJust5 ? 4.4 : 3.2,
+                            alpha: 1.0,
+                            gold: true
+                        });
+                    }
+
+                    if (unlocked10Reward) {
+                        badge = '10 STREAK UNLOCK!';
+                        headline = 'お母さん巡回解禁！';
+                    } else if (unlocked5Reward) {
+                        badge = '5 STREAK UPGRADE!';
+                        headline = '黄金装備解禁！';
+                    } else if (isJust5) {
+                        badge = 'JUST 5.0mm!';
+                        headline = '別格の匠';
+                    } else {
+                        badge = 'CLEAR!';
+                        headline = 'それでこそ職人';
+                    }
+                } else {
+                    state.streak = 0;
+                    syncGoldUI();
+                    state.boyShocked = true;
+
+                    if (b.caughtDuringPatrol || hitBoy || hitDog) {
+                        // パトロール監視中に撃った場合、または子供・ワンちゃんを撃った場合、母親が弾丸キャッチ＆お仕置きYOU DEAD
+                        motherIntercepted = true;
+                        badge = b.caughtDuringPatrol ? 'PATROL CAUGHT!' : 'MOTHER INTERCEPTED!';
+                        headline = 'YOU DEAD';
+                        state.motherState = {
+                            t: 0,
+                            mode: 'CATCH',
+                            catchX: b.x,
+                            catchY: b.y,
+                            motherX: Math.min(state.width - 75, b.x + 165),
+                            motherY: state.floorY - 95,
+                            punchFired: false
+                        };
+                        state.shake = Math.max(state.shake, 16);
+                        state.rings.push({
+                            x: b.x,
+                            y: b.y,
+                            r: 6,
+                            maxR: 135,
+                            alpha: 0.98,
+                            color: 'rgba(250, 204, 21,'
+                        });
+                        for (let i = 0; i < 22; i++) {
+                            const ang = Math.random() * Math.PI * 2;
+                            const spd = 90 + Math.random() * 220;
+                            state.particles.push({
+                                x: b.x,
+                                y: b.y,
+                                vx: Math.cos(ang) * spd,
+                                vy: Math.sin(ang) * spd - 40,
+                                size: 3.4,
+                                alpha: 1.0,
+                                gold: true
+                            });
+                        }
+                        playSfxTone([190, 520, 780], 0.16);
+                    } else if (hitWindow) {
+                        const wasAlreadyBroken = state.windowBroken;
+                        state.windowBroken = true;
+                        if (!wasAlreadyBroken) {
+                            state.dogPeekT = 0;
+                        }
+                        const holeX = Math.max(winX + 18, Math.min(winX + winW - 18, b.x));
+                        const holeY = Math.max(winY + 22, Math.min(winY + winH - 28, b.y));
+                        state.windowBreakHole = { x: holeX, y: holeY };
+
+                        for (let s = 0; s < 22; s++) {
+                            state.windowShards.push({
+                                x: holeX + (Math.random() - 0.5) * 28,
+                                y: holeY + (Math.random() - 0.5) * 28,
+                                vx: 65 + Math.random() * 210,
+                                vy: -80 + Math.random() * 140,
+                                rot: Math.random() * Math.PI * 2,
+                                vRot: (Math.random() - 0.5) * 16,
+                                size: 4.5 + Math.random() * 7.5,
+                                settled: false,
+                                targetFloorY: state.floorY - 2 + Math.random() * 14
+                            });
+                        }
+
+                        badge = 'WINDOW SHATTERED!';
+                        headline = '🐕';
+                        playGlassShatter();
+                        playDogWhine();
+                    } else if (hitClock) {
+                        state.clockState = 'FALLING';
+                        state.clockFallY = state.clockY;
+                        state.clockFallVy = -45;
+                        state.clockFallRot = 0;
+                        badge = 'CLOCK DESTROYED!';
+                        headline = '弁償しろ';
+                        playGlassShatter();
+                        for (let i = 0; i < 16; i++) {
+                            const ang = Math.random() * Math.PI * 2;
+                            const spd = 60 + Math.random() * 160;
+                            state.particles.push({
+                                x: b.x,
+                                y: b.y,
+                                vx: Math.cos(ang) * spd,
+                                vy: Math.sin(ang) * spd,
+                                size: 3.0,
+                                alpha: 1.0,
+                                gold: false
+                            });
+                        }
+                    } else if (hitPencil) {
+                        state.pencilBroken = true;
+                        state.pencilSnapT = 0;
+                        const snapRatio = 0.62;
+                        const snapX = penPos.bx + (penPos.tipX - penPos.bx) * snapRatio;
+                        const snapY = penPos.by + (penPos.tipY - penPos.by) * snapRatio;
+                        state.pencilTopShard = {
+                            x: snapX,
+                            y: snapY,
+                            vx: 135,
+                            vy: -165,
+                            ang: penPos.ang,
+                            vAng: 8.5
+                        };
+                        badge = 'PENCIL SNAPPED!';
+                        headline = '2本になってお得か！';
+                        playSfxTone([320, 140], 0.18);
+                        for (let i = 0; i < 14; i++) {
+                            const ang = Math.random() * Math.PI * 2;
+                            const spd = 60 + Math.random() * 140;
+                            state.shavings.push({
+                                x: snapX,
+                                y: snapY,
+                                vx: Math.cos(ang) * spd,
+                                vy: Math.sin(ang) * spd - 60,
+                                rot: Math.random() * Math.PI * 2,
+                                vRot: (Math.random() - 0.5) * 14,
+                                size: 4.5,
+                                alpha: 1.0
+                            });
+                        }
+                    } else if (hitBookshelf) {
+                        const relY = b.y - state.bookshelfY;
+                        const shelfIdx = Math.max(0, Math.min(3, Math.floor(relY / (state.bookshelfH / 4))));
+                        if (!state.bookshelfHitSlots.includes(shelfIdx)) {
+                            state.bookshelfHitSlots.push(shelfIdx);
+                        }
+                        const palette = ['#dc2626', '#2563eb', '#16a34a', '#d97706', '#7c3aed', '#0891b2', '#e11d48', '#ca8a04'];
+                        for (let k = 0; k < 14; k++) {
+                            state.scatteredBooks.push({
+                                x: b.x + (Math.random() - 0.5) * 24,
+                                y: b.y + (Math.random() - 0.5) * 16,
+                                vx: -130 - Math.random() * 210,
+                                vy: -120 - Math.random() * 160,
+                                rot: (Math.random() - 0.5) * 2.5,
+                                vRot: (Math.random() - 0.5) * 11,
+                                w: 14 + Math.random() * 8,
+                                h: 28 + Math.random() * 10,
+                                color: palette[(k + shelfIdx * 3) % palette.length],
+                                settled: false,
+                                targetFloorY: state.floorY - 4 + Math.random() * 18
+                            });
+                        }
+                        badge = 'BOOKSHELF HIT!';
+                        headline = '片付けなさい！';
+                        playSfxTone([280, 210, 155], 0.25);
+                    } else if (b.y >= state.floorY - 12) {
+                        const fhY = Math.max(state.floorY + 3, Math.min(state.floorY + 185, b.y));
+                        state.floorHoles.push({ x: b.x, y: fhY, r: 6.2 + Math.random() * 2.0, seed: Math.random() * 10 });
+                        for (let i = 0; i < 16; i++) {
+                            const ang = -Math.PI * 0.92 + Math.random() * Math.PI * 0.84;
+                            const spd = 75 + Math.random() * 190;
+                            state.shavings.push({
+                                x: b.x,
+                                y: fhY,
+                                vx: Math.cos(ang) * spd,
+                                vy: Math.sin(ang) * spd - 50,
+                                rot: Math.random() * Math.PI * 2,
+                                vRot: (Math.random() - 0.5) * 16,
+                                size: 4.5 + Math.random() * 4.5,
+                                alpha: 1.0
+                            });
+                        }
+                        badge = 'HIT FLOOR!';
+                        headline = '床とは、家屋における底面のことです';
+                    } else if (!horizOk && Math.abs(displayMm - 5.0) <= 2.5) {
+                        state.wallHoles.push({ x: b.x, y: b.y, r: 4.5 + Math.random() * 1.5, seed: Math.random() * 10 });
+                        badge = 'OFF CENTER!';
+                        headline = 'どこ狙ってるの？';
+                    } else {
+                        state.wallHoles.push({ x: b.x, y: b.y, r: 4.8 + Math.random() * 1.7, seed: Math.random() * 10 });
+                        badge = 'HIT WALL!';
+                        headline = '壁が泣いています';
+                    }
+                }
+
+                state.lastOutcome = {
+                    stage: 2,
+                    isClear,
+                    isJust5,
+                    unlocked5Reward,
+                    unlocked10Reward,
+                    motherIntercepted,
+                    caughtDuringPatrol: b.caughtDuringPatrol,
+                    mm,
+                    signedDiff,
+                    absDiff,
+                    horizDiffMm,
+                    horizOk,
+                    badge,
+                    headline,
+                    streak: state.streak,
+                    bestStreak: state.bestStreak,
+                    nightVision: false
+                };
+
+                state.phase = 'AFTERMATH';
+                state.phaseTimer = 0;
+                updatePcHintVisibility();
+                hudLayer.classList.add('opacity-0');
+
+                if (motherIntercepted) {
+                    aftermathBanner.classList.add('hidden');
+                } else {
+                    aftermathBanner.classList.remove('hidden');
+                    const signedDiffStr = isJust5
+                        ? '0.0mm'
+                        : `${signedDiff > 0 ? '+' : ''}${signedDiff.toFixed(1)}mm`;
+                    telemetryText.textContent = `${mm >= 0 ? '+' : ''}${mm.toFixed(1)}mm (誤差 ${signedDiffStr})`;
+
+                    if (unlocked10Reward || unlocked5Reward || isJust5) {
+                        specialBanner.classList.remove('hidden');
+                        specialBannerTitle.textContent = headline;
+                        specialBannerSub.textContent = unlocked10Reward
+                            ? 'MOTHER PATROL ACTIVE // 見られている間に撃つと即お仕置き！'
+                            : (unlocked5Reward ? 'GOLD SCOPE & BLONDE HAIR ACTIVE' : 'JUST 5.0mm // ERROR 0.0mm');
+                        playSfxTone([523.25, 659.25, 783.99, 1046.5, 1318.5], 0.42);
+                    } else if (isClear) {
+                        specialBanner.classList.add('hidden');
+                        playSfxTone([523.25, 659.25, 783.99, 1046.5], 0.35);
+                    } else {
+                        specialBanner.classList.add('hidden');
+                        if (!hitClock && !hitWindow) playSfxTone([240, 200, 165], 0.32);
+                    }
+                }
+            }
+
+            function evaluateBulletPass() {
+                if (state.stage === 1) {
+                    evaluateStage1Pass();
+                } else {
+                    evaluateStage2Pass();
+                }
+            }
+
             function formatResultLine(o) {
                 const signMm = `${o.mm >= 0 ? '+' : ''}${o.mm.toFixed(1)}mm`;
                 const errStr = o.isJust5
@@ -1012,21 +1848,51 @@
                 aftermathBanner.classList.add('hidden');
                 const o = state.lastOutcome;
 
+                if (o.motherIntercepted) {
+                    youDeadOverlay.classList.remove('hidden');
+                    resultContainer.className = 'fixed inset-x-0 bottom-12 sm:bottom-16 flex flex-col items-center text-center px-4';
+                    resStep1.className = 'hidden';
+                    resStep2.className = 'hidden';
+                    nextBtn.textContent = '生き返る ↻';
+                    nextBtn.className = 'revive-btn px-6 sm:px-8 py-3 rounded-2xl text-white font-black text-base sm:text-lg tracking-widest transition';
+
+                    resultBar.classList.remove('hidden');
+                    resultSeqTimers.forEach(id => clearTimeout(id));
+                    resultSeqTimers = [];
+
+                    resultSeqTimers.push(setTimeout(() => {
+                        resStep3.classList.remove('opacity-0', 'pointer-events-none');
+                        resStep3.classList.add('animate-text-reveal', 'pointer-events-auto');
+                        render();
+                        prepareShareAssets();
+                    }, 350));
+                    return;
+                }
+
+                youDeadOverlay.classList.add('hidden');
+                resultContainer.className = 'fixed inset-x-0 top-7 sm:top-9 flex flex-col items-center text-center px-4';
+                nextBtn.textContent = '再挑戦 ↻';
+                nextBtn.className = 'fire-btn px-5 sm:px-8 py-2.5 sm:py-3 rounded-2xl text-white font-black text-sm sm:text-lg tracking-widest transition';
+
                 resStep1.textContent = formatResultLine(o);
+
+                const isLongHeadline = o.headline.length >= 12;
+                const headlineSizeCls = isLongHeadline
+                    ? 'text-xl sm:text-4xl leading-snug max-w-[92vw] break-keep'
+                    : 'text-3xl sm:text-6xl';
 
                 if (o.isJust5 || o.unlocked5Reward || o.unlocked10Reward) {
                     resStep1.className = 'opacity-0 font-mono-tech text-base sm:text-2xl font-bold tracking-wider text-outline-dark text-amber-300';
-                    resStep2.className = 'opacity-0 mt-1.5 sm:mt-2.5 text-4xl sm:text-6xl font-black tracking-widest text-amber-300 text-outline-dark whitespace-nowrap';
+                    resStep2.className = `opacity-0 mt-1.5 sm:mt-2.5 ${headlineSizeCls} font-black tracking-wider text-amber-300 text-outline-dark`;
                 } else if (o.isClear) {
                     resStep1.className = 'opacity-0 font-mono-tech text-base sm:text-2xl font-bold tracking-wider text-outline-dark text-emerald-400';
-                    resStep2.className = 'opacity-0 mt-1.5 sm:mt-2.5 text-4xl sm:text-6xl font-black tracking-widest text-white text-outline-dark whitespace-nowrap';
+                    resStep2.className = `opacity-0 mt-1.5 sm:mt-2.5 ${headlineSizeCls} font-black tracking-wider text-white text-outline-dark`;
                 } else {
                     resStep1.className = 'opacity-0 font-mono-tech text-base sm:text-2xl font-bold tracking-wider text-outline-dark text-red-400';
-                    resStep2.className = 'opacity-0 mt-1.5 sm:mt-2.5 text-4xl sm:text-6xl font-black tracking-widest text-white text-outline-dark whitespace-nowrap';
+                    resStep2.className = `opacity-0 mt-1.5 sm:mt-2.5 ${headlineSizeCls} font-black tracking-wider text-white text-outline-dark`;
                 }
 
                 resStep2.textContent = o.headline;
-                nextBtn.textContent = '再挑戦 ↻';
 
                 resultBar.classList.remove('hidden');
                 resultSeqTimers.forEach(id => clearTimeout(id));
@@ -1056,14 +1922,28 @@
             function buildShareText() {
                 const o = state.lastOutcome;
                 if (!o) return '';
+                const stageLabel = o.stage === 1 ? 'STAGE1: LAST HAIR' : 'STAGE2: HOMEWORK';
+                const modeTag = o.nightVision ? '【👁️暗視モード】' : '';
+
+                if (o.motherIntercepted) {
+                    const reason = o.caughtDuringPatrol
+                        ? 'お母さんの巡回中に撃って弾丸をキャッチされた…'
+                        : 'お母さんに弾丸をキャッチされた…';
+                    return [
+                        `【5mm上を撃て！】${stageLabel} ${modeTag}`,
+                        `結果：${reason}`,
+                        `『YOU DEAD』`,
+                        `#5mm上を撃て`
+                    ].join('\n');
+                }
+
                 const signMm = `${o.mm >= 0 ? '+' : ''}${o.mm.toFixed(1)}mm`;
                 const errStr = o.isJust5
                     ? '誤差 0.0mm'
                     : `誤差 ${o.signedDiff > 0 ? '+' : ''}${o.signedDiff.toFixed(1)}mm`;
-                const modeTag = o.nightVision ? '【👁️暗視モード】' : '';
 
                 return [
-                    `【5mm上を撃て！】${modeTag}`,
+                    `【5mm上を撃て！】${stageLabel} ${modeTag}`,
                     `結果：${signMm} (${errStr})`,
                     `『${o.headline}』`,
                     `連続記録：${o.streak} STREAK`,
@@ -1095,67 +1975,89 @@
                     const w = snap.width;
                     const h = snap.height;
                     const scale = state.dpr;
-                    const resultLine = formatResultLine(o);
-                    const windMs = (Math.abs(state.wind) * 1.48).toFixed(1);
-                    const windArrow = state.wind >= 0 ? '→' : '←';
+                    const stageShort = o.stage === 1 ? 'STAGE 1' : 'STAGE 2';
 
                     sctx.save();
                     sctx.textAlign = 'center';
                     sctx.textBaseline = 'middle';
 
-                    const topGrad = sctx.createLinearGradient(0, 0, 0, 215 * scale);
-                    topGrad.addColorStop(0, 'rgba(0, 0, 0, 0.82)');
-                    topGrad.addColorStop(0.68, 'rgba(0, 0, 0, 0.42)');
-                    topGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-                    sctx.fillStyle = topGrad;
-                    sctx.fillRect(0, 0, w, 215 * scale);
+                    if (o.motherIntercepted) {
+                        const deadFontSize = Math.round(64 * scale);
+                        sctx.font = `900 ${deadFontSize}px "Noto Serif JP", serif`;
+                        sctx.shadowColor = 'rgba(255, 0, 0, 0.9)';
+                        sctx.shadowBlur = 28 * scale;
+                        drawStrokedText(sctx, 'YOU DEAD', w * 0.5, h * 0.44, '#dc1414', '#000000', 10 * scale);
+                    } else {
+                        const resultLine = formatResultLine(o);
+                        const envStr = o.stage === 1
+                            ? `WIND ${(Math.abs(state.wind) * 1.48).toFixed(1)}m/s ${state.wind >= 0 ? '→' : '←'}`
+                            : (o.streak >= 10 ? 'PATROL（巡回中）' : 'SWAY（室内）');
 
-                    const titleSize = Math.max(13, Math.round(15 * scale));
-                    sctx.font = `bold ${titleSize}px "Courier Prime", "Noto Serif JP", sans-serif`;
-                    const headerTag = `5mm上 // ${o.streak} STREAK // WIND ${windMs}m/s ${windArrow}${o.nightVision ? ' [NV]' : ''}`;
-                    drawStrokedText(sctx, headerTag, w * 0.5, 34 * scale, '#f3e5ce', 'rgba(0,0,0,0.95)', 4 * scale);
+                        const topGrad = sctx.createLinearGradient(0, 0, 0, 215 * scale);
+                        topGrad.addColorStop(0, 'rgba(0, 0, 0, 0.82)');
+                        topGrad.addColorStop(0.68, 'rgba(0, 0, 0, 0.42)');
+                        topGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                        sctx.fillStyle = topGrad;
+                        sctx.fillRect(0, 0, w, 215 * scale);
 
-                    let resFontSize = Math.round(22 * scale);
-                    sctx.font = `bold ${resFontSize}px "Courier Prime", monospace`;
-                    const maxTextWidth = w * 0.92;
-                    while (sctx.measureText(resultLine).width > maxTextWidth && resFontSize > 12 * scale) {
-                        resFontSize -= 1;
+                        const titleSize = Math.max(13, Math.round(15 * scale));
+                        sctx.font = `bold ${titleSize}px "Courier Prime", "Noto Serif JP", sans-serif`;
+                        const headerTag = `5mm上 [${stageShort}] // ${o.streak} STREAK // ${envStr}${o.nightVision ? ' [NV]' : ''}`;
+                        drawStrokedText(sctx, headerTag, w * 0.5, 34 * scale, '#f3e5ce', 'rgba(0,0,0,0.95)', 4 * scale);
+
+                        let resFontSize = Math.round(22 * scale);
                         sctx.font = `bold ${resFontSize}px "Courier Prime", monospace`;
-                    }
-                    const resColor = (o.isJust5 || o.unlocked5Reward || o.unlocked10Reward)
-                        ? '#fcd34d'
-                        : (o.isClear ? '#6ee7b7' : '#f87171');
-                    drawStrokedText(sctx, resultLine, w * 0.5, 72 * scale, resColor, 'rgba(0,0,0,0.98)', 5 * scale);
+                        const maxTextWidth = w * 0.92;
+                        while (sctx.measureText(resultLine).width > maxTextWidth && resFontSize > 12 * scale) {
+                            resFontSize -= 1;
+                            sctx.font = `bold ${resFontSize}px "Courier Prime", monospace`;
+                        }
+                        const resColor = (o.isJust5 || o.unlocked5Reward || o.unlocked10Reward)
+                            ? '#fcd34d'
+                            : (o.isClear ? '#6ee7b7' : '#f87171');
+                        drawStrokedText(sctx, resultLine, w * 0.5, 72 * scale, resColor, 'rgba(0,0,0,0.98)', 5 * scale);
 
-                    let mainFontSize = Math.round(52 * scale);
-                    sctx.font = `900 ${mainFontSize}px "Noto Serif JP", serif`;
-                    while (sctx.measureText(o.headline).width > maxTextWidth && mainFontSize > 22 * scale) {
-                        mainFontSize -= 2;
+                        let mainFontSize = Math.round(52 * scale);
                         sctx.font = `900 ${mainFontSize}px "Noto Serif JP", serif`;
-                    }
-                    const mainColor = (o.isJust5 || o.unlocked5Reward || o.unlocked10Reward)
-                        ? '#fde047'
-                        : '#ffffff';
+                        while (sctx.measureText(o.headline).width > maxTextWidth && mainFontSize > 22 * scale) {
+                            mainFontSize -= 2;
+                            sctx.font = `900 ${mainFontSize}px "Noto Serif JP", serif`;
+                        }
+                        const mainColor = (o.isJust5 || o.unlocked5Reward || o.unlocked10Reward)
+                            ? '#fde047'
+                            : '#ffffff';
 
-                    sctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
-                    sctx.shadowBlur = 18 * scale;
-                    sctx.shadowOffsetY = 4 * scale;
-                    drawStrokedText(sctx, o.headline, w * 0.5, 134 * scale, mainColor, '#09090b', 8 * scale);
+                        sctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
+                        sctx.shadowBlur = 18 * scale;
+                        sctx.shadowOffsetY = 4 * scale;
+
+                        if (o.headline.length >= 12) {
+                            const splitIdx = o.headline.indexOf('、') !== -1
+                                ? o.headline.indexOf('、') + 1
+                                : Math.ceil(o.headline.length / 2);
+                            const line1 = o.headline.slice(0, splitIdx);
+                            const line2 = o.headline.slice(splitIdx);
+                            let wrapFontSize = Math.round(32 * scale);
+                            sctx.font = `900 ${wrapFontSize}px "Noto Serif JP", serif`;
+                            while ((sctx.measureText(line1).width > maxTextWidth || sctx.measureText(line2).width > maxTextWidth) && wrapFontSize > 16 * scale) {
+                                wrapFontSize -= 2;
+                                sctx.font = `900 ${wrapFontSize}px "Noto Serif JP", serif`;
+                            }
+                            drawStrokedText(sctx, line1, w * 0.5, 118 * scale, mainColor, '#09090b', 6 * scale);
+                            drawStrokedText(sctx, line2, w * 0.5, 158 * scale, mainColor, '#09090b', 6 * scale);
+                        } else {
+                            drawStrokedText(sctx, o.headline, w * 0.5, 134 * scale, mainColor, '#09090b', 8 * scale);
+                        }
+                    }
 
                     sctx.shadowBlur = 8 * scale;
                     sctx.font = `bold ${Math.round(14 * scale)}px "Courier Prime", monospace`;
                     drawStrokedText(sctx, '#5mm上を撃て', w * 0.5, h - 24 * scale, 'rgba(255,255,255,0.9)', 'rgba(0,0,0,0.9)', 3.5 * scale);
-
                     sctx.restore();
                 }
 
-                try {
-                    cachedShareDataUrl = snap.toDataURL('image/png');
-                } catch (e) {}
-
-                snap.toBlob((blob) => {
-                    cachedShareBlob = blob;
-                }, 'image/png');
+                try { cachedShareDataUrl = snap.toDataURL('image/png'); } catch (e) {}
+                snap.toBlob((blob) => { cachedShareBlob = blob; }, 'image/png');
             }
 
             function triggerDownloadImage() {
@@ -1194,10 +2096,7 @@
                     try {
                         const file = new File([cachedShareBlob], '5mm_above_result.png', { type: 'image/png' });
                         if (!navigator.canShare || navigator.canShare({ files: [file] })) {
-                            await navigator.share({
-                                text: text,
-                                files: [file]
-                            });
+                            await navigator.share({ text: text, files: [file] });
                             return;
                         }
                     } catch (e) {
@@ -1205,9 +2104,7 @@
                     }
                 }
 
-                if (cachedShareDataUrl) {
-                    sharePreviewImg.src = cachedShareDataUrl;
-                }
+                if (cachedShareDataUrl) sharePreviewImg.src = cachedShareDataUrl;
                 openXIntentLink.href = 'https://x.com/intent/tweet?text=' + encodeURIComponent(text);
                 shareStatusMsg.textContent = '';
                 shareModal.classList.remove('hidden');
@@ -1230,8 +2127,16 @@
                     const p = Math.min(1, state.phaseTimer / 1.15);
                     const ease = p * p * (3 - 2 * p);
                     state.zoom = 0.52 + (CFG.aimZoom - 0.52) * ease;
+                    if (state.stage === 2) {
+                        state.camPanX = state.initCamPanX * ease;
+                        state.camPanY = state.initCamPanY * ease;
+                    }
                     if (p >= 1) {
                         state.zoom = CFG.aimZoom;
+                        if (state.stage === 2) {
+                            state.camPanX = state.initCamPanX;
+                            state.camPanY = state.initCamPanY;
+                        }
                         state.phase = 'AIM';
                         hudLayer.classList.remove('opacity-0');
                         updatePcHintVisibility();
@@ -1250,6 +2155,45 @@
                         }
                     }
 
+                    // STAGE 2 10連勝以上：お母さんの定期パトロール進行
+                    if (state.stage === 2 && state.patrolActive) {
+                        state.patrolTimer -= dt;
+                        if (state.patrolState === 'CLOSED') {
+                            state.doorOpenRatio += (0 - state.doorOpenRatio) * Math.min(1, dt * 10);
+                            state.motherPeekRatio += (0 - state.motherPeekRatio) * Math.min(1, dt * 12);
+                            if (state.patrolTimer <= 0) {
+                                state.patrolState = 'CREAK';
+                                state.patrolTimer = 0.95;
+                                playDoorCreak();
+                            }
+                        } else if (state.patrolState === 'CREAK') {
+                            state.doorOpenRatio += (0.35 - state.doorOpenRatio) * Math.min(1, dt * 8);
+                            state.motherPeekRatio += (0 - state.motherPeekRatio) * Math.min(1, dt * 10);
+                            if (state.patrolTimer <= 0) {
+                                state.patrolState = 'WATCHING';
+                                state.patrolTimer = 3.0 + Math.random() * 0.4;
+                                playSfxTone([260, 195], 0.14);
+                            }
+                        } else if (state.patrolState === 'WATCHING') {
+                            state.doorOpenRatio += (0.88 - state.doorOpenRatio) * Math.min(1, dt * 11);
+                            state.motherPeekRatio += (1.0 - state.motherPeekRatio) * Math.min(1, dt * 12);
+                            if (state.patrolTimer <= 0) {
+                                state.patrolState = 'CLOSING';
+                                state.patrolTimer = 0.45;
+                            }
+                        } else if (state.patrolState === 'CLOSING') {
+                            state.motherPeekRatio += (0 - state.motherPeekRatio) * Math.min(1, dt * 14);
+                            state.doorOpenRatio += (0 - state.doorOpenRatio) * Math.min(1, dt * 10);
+                            if (state.patrolTimer <= 0) {
+                                state.patrolState = 'CLOSED';
+                                state.patrolTimer = 1.7 + Math.random() * 1.3;
+                            }
+                        }
+                        syncPatrolHUD();
+                    } else {
+                        patrolAlertHud.classList.add('hidden');
+                    }
+
                     const pcSteadyHold = state.mouseDownOnCanvas || state.keyAimHolding;
                     const targetZoom = CFG.aimZoom + (pcSteadyHold ? 0.16 : 0);
                     state.zoom += (targetZoom - state.zoom) * Math.min(1, dt * 10);
@@ -1257,11 +2201,36 @@
                     state.scopeX += (state.targetScreenX - state.scopeX) * Math.min(1, dt * 18);
                     state.scopeY += (state.targetScreenY - state.scopeY) * Math.min(1, dt * 18);
 
+                    if (state.stage === 2) {
+                        const edgeMarginX = state.width * 0.22;
+                        const edgeMarginY = state.height * 0.22;
+                        const panSpeed = 240;
+
+                        if (state.scopeX < edgeMarginX) {
+                            const ratio = (edgeMarginX - state.scopeX) / edgeMarginX;
+                            state.camPanX -= panSpeed * ratio * dt;
+                        } else if (state.scopeX > state.width - edgeMarginX) {
+                            const ratio = (state.scopeX - (state.width - edgeMarginX)) / edgeMarginX;
+                            state.camPanX += panSpeed * ratio * dt;
+                        }
+
+                        if (state.scopeY < edgeMarginY) {
+                            const ratio = (edgeMarginY - state.scopeY) / edgeMarginY;
+                            state.camPanY -= panSpeed * ratio * dt;
+                        } else if (state.scopeY > state.height - edgeMarginY) {
+                            const ratio = (state.scopeY - (state.height - edgeMarginY)) / edgeMarginY;
+                            state.camPanY += panSpeed * ratio * dt;
+                        }
+
+                        state.camPanX = Math.max(-280, Math.min(280, state.camPanX));
+                        state.camPanY = Math.max(-240, Math.min(200, state.camPanY));
+                    }
+
                     if (state.fActive) {
                         state.swayX = 0;
                         state.swayY = 0;
                     } else {
-                        const baseAmp = (state.nightVision ? 15.0 : 12.0) + Math.min(6, state.streak * 0.7);
+                        const baseAmp = (state.stage === 1 && state.nightVision ? 15.0 : 12.0) + Math.min(6, state.streak * 0.7);
                         const amp = pcSteadyHold ? baseAmp * 0.35 : baseAmp;
                         state.swayX = Math.sin(state.time * 2.15) * amp + Math.sin(state.time * 3.9) * (pcSteadyHold ? 1.0 : 3.0);
                         state.swayY = Math.cos(state.time * 1.75) * (amp * 0.85) + Math.sin(state.time * 3.3) * (pcSteadyHold ? 1.1 : 3.2);
@@ -1278,13 +2247,41 @@
 
                 if (state.phase === 'AFTERMATH') {
                     state.phaseTimer += dt;
-                    state.zoom += (0.62 - state.zoom) * Math.min(1, dt * 3.4);
-                    if (state.phaseTimer >= 2.2) {
+                    state.camPanX += (0 - state.camPanX) * Math.min(1, dt * 4.5);
+                    state.camPanY += (0 - state.camPanY) * Math.min(1, dt * 4.5);
+
+                    const isMotherEnd = state.stage === 2 && state.motherState;
+                    const targetZoom = isMotherEnd ? 0.85 : 0.62;
+                    state.zoom += (targetZoom - state.zoom) * Math.min(1, dt * 3.4);
+
+                    if (isMotherEnd) {
+                        const ms = state.motherState;
+                        ms.t += dt;
+                        if (ms.t < 0.72) {
+                            ms.mode = 'CATCH';
+                        } else if (ms.t < 1.52) {
+                            ms.mode = 'INSPECT';
+                        } else if (ms.t < 2.22) {
+                            ms.mode = 'CHARGE';
+                        } else {
+                            ms.mode = 'DEAD';
+                            if (!ms.punchFired) {
+                                ms.punchFired = true;
+                                state.shake = 28;
+                                state.flash = 0.75;
+                                playHeavyImpact();
+                                youDeadOverlay.classList.remove('hidden');
+                            }
+                        }
+                        if (ms.t >= 2.75) {
+                            revealResultCard();
+                        }
+                    } else if (state.phaseTimer >= 2.2) {
                         revealResultCard();
                     }
                 }
 
-                // 風による毛の物理計算とリアルタイムなびき角の更新
+                // STAGE 1: 風による毛の物理計算
                 const targetAng = state.wind * 0.15 + Math.sin(state.time * 4.5) * 0.045;
                 const acc = (targetAng - state.hairAngle) * 38 - state.hairVel * 3.2;
                 state.hairVel += acc * dt;
@@ -1293,6 +2290,119 @@
                 state.currentBend = state.hairAngle + Math.sin(state.time * 36) * state.hairShake * 0.42;
 
                 if (state.bump && state.bump.p < 1) state.bump.p = Math.min(1, state.bump.p + dt * 5);
+
+                // STAGE 2: 鉛筆の微揺れ＆削り上がりアニメ＆折れた破片・削りカスの物理計算
+                const targetPenAng = CFG.pencilBaseAngle + Math.sin(state.time * 2.6) * 0.012;
+                const penAcc = (targetPenAng - state.pencilAngle) * 28 - state.pencilVel * 4.0;
+                state.pencilVel += penAcc * dt;
+                state.pencilAngle += state.pencilVel * dt;
+
+                if (state.pencilSharpened && state.pencilSharpenAnim < 1) {
+                    state.pencilSharpenAnim = Math.min(1, state.pencilSharpenAnim + dt * 2.6);
+                }
+                if (state.boyHappy && state.boyHappyT < 1) {
+                    state.boyHappyT = Math.min(1, state.boyHappyT + dt * 3.2);
+                }
+
+                // 窓破壊後のガラス破片飛散＆心配そうに顔を出す犬アニメ
+                if (state.windowBroken && state.dogPeekT < 1) {
+                    state.dogPeekT = Math.min(1, state.dogPeekT + dt * 1.45);
+                }
+                for (let i = 0; i < state.windowShards.length; i++) {
+                    const ws = state.windowShards[i];
+                    if (!ws.settled) {
+                        ws.x += ws.vx * dt;
+                        ws.y += ws.vy * dt;
+                        ws.vy += 720 * dt;
+                        ws.rot += ws.vRot * dt;
+                        if (ws.y >= ws.targetFloorY && ws.vy > 0) {
+                            ws.y = ws.targetFloorY;
+                            ws.vy = 0;
+                            ws.vx *= 0.2;
+                            ws.vRot = 0;
+                            ws.settled = true;
+                        }
+                    }
+                }
+
+                if (state.pencilBroken && state.pencilTopShard) {
+                    state.pencilSnapT += dt;
+                    const sh = state.pencilTopShard;
+                    sh.x += sh.vx * dt;
+                    sh.y += sh.vy * dt;
+                    sh.vy += 680 * dt;
+                    sh.ang += sh.vAng * dt;
+                }
+
+                for (let i = state.shavings.length - 1; i >= 0; i--) {
+                    const sv = state.shavings[i];
+                    sv.x += sv.vx * dt;
+                    sv.y += sv.vy * dt;
+                    sv.vy += 480 * dt;
+                    sv.rot += sv.vRot * dt;
+                    sv.alpha -= dt * 0.85;
+                    if (sv.alpha <= 0) state.shavings.splice(i, 1);
+                }
+
+                // STAGE 2: 壁掛け時計の落下＆床激突粉砕
+                if (state.clockState === 'FALLING') {
+                    state.clockFallVy += 860 * dt;
+                    state.clockFallY += state.clockFallVy * dt;
+                    state.clockFallRot += 4.2 * dt;
+                    if (state.clockFallY >= state.floorY - 12) {
+                        state.clockFallY = state.floorY - 12;
+                        state.clockState = 'SHATTERED';
+                        state.shake = Math.max(state.shake, 14);
+                        playGlassShatter();
+                        state.clockShards = [];
+                        for (let i = 0; i < 20; i++) {
+                            state.clockShards.push({
+                                x: state.clockX + (Math.random() - 0.5) * 24,
+                                y: state.floorY - 8,
+                                vx: (Math.random() - 0.5) * 260,
+                                vy: -70 - Math.random() * 170,
+                                rot: Math.random() * Math.PI * 2,
+                                vRot: (Math.random() - 0.5) * 14,
+                                size: 4 + Math.random() * 7,
+                                isFrame: i < 5
+                            });
+                        }
+                    }
+                } else if (state.clockState === 'SHATTERED') {
+                    for (let i = 0; i < state.clockShards.length; i++) {
+                        const cs = state.clockShards[i];
+                        if (cs.y < state.floorY - 2 || cs.vy < 0) {
+                            cs.x += cs.vx * dt;
+                            cs.y += cs.vy * dt;
+                            cs.vy += 680 * dt;
+                            cs.rot += cs.vRot * dt;
+                            if (cs.y >= state.floorY - 2) {
+                                cs.y = state.floorY - 2;
+                                cs.vy = 0;
+                                cs.vx *= 0.25;
+                                cs.vRot = 0;
+                            }
+                        }
+                    }
+                }
+
+                // STAGE 2: 本棚から飛び出した本の床落下＆散乱
+                for (let i = 0; i < state.scatteredBooks.length; i++) {
+                    const bk = state.scatteredBooks[i];
+                    if (!bk.settled) {
+                        bk.x += bk.vx * dt;
+                        bk.y += bk.vy * dt;
+                        bk.vy += 760 * dt;
+                        bk.rot += bk.vRot * dt;
+                        if (bk.y >= bk.targetFloorY && bk.vy > 0) {
+                            bk.y = bk.targetFloorY;
+                            bk.vy = 0;
+                            bk.vx = 0;
+                            bk.vRot = 0;
+                            bk.settled = true;
+                        }
+                    }
+                }
 
                 for (let i = state.rings.length - 1; i >= 0; i--) {
                     const r = state.rings[i];
@@ -1326,7 +2436,7 @@
             }
 
             // ==========================================
-            // RENDER LOOP
+            // RENDER: STAGE 1 (LAST HAIR - 完全維持)
             // ==========================================
             function drawCharacter() {
                 const cx = state.headX;
@@ -1494,7 +2604,6 @@
                     ctx.restore();
                 }
 
-                // 頭頂部の1本の毛（着弾・リザルト時は発射瞬間のなびき形状で固定してノギスと一致させる）
                 const rx = cx;
                 const ry = topY + 2;
                 const isFrozenResult = (state.phase === 'AFTERMATH' || state.phase === 'RESULT') && state.bullet;
@@ -1534,7 +2643,6 @@
                     ctx.stroke();
                 }
 
-                // 5連勝以上の漂う濃霧クラウド
                 if (state.clouds.length > 0) {
                     for (let i = 0; i < state.clouds.length; i++) {
                         const c = state.clouds[i];
@@ -1555,6 +2663,1833 @@
                         }
                         ctx.restore();
                     }
+                }
+            }
+
+            // ==========================================
+            // RENDER: STAGE 2 (HOMEWORK - リアル描写)
+            // ==========================================
+            function drawPencilSegment(x1, y1, x2, y2, tipMode) {
+                const dx = x2 - x1;
+                const dy = y2 - y1;
+                const len = Math.hypot(dx, dy);
+                if (len < 2) return;
+                const ang = Math.atan2(dx, -dy);
+
+                ctx.save();
+                ctx.translate(x1, y1);
+                ctx.rotate(ang);
+
+                const halfW = 5.4;
+                const coneH = tipMode ? 34 : 0;
+                const bodyH = Math.max(0, len - coneH);
+
+                if (bodyH > 0) {
+                    const bodyGrad = ctx.createLinearGradient(-halfW, 0, halfW, 0);
+                    bodyGrad.addColorStop(0, '#064e3b');
+                    bodyGrad.addColorStop(0.32, '#10b981');
+                    bodyGrad.addColorStop(0.68, '#047857');
+                    bodyGrad.addColorStop(1, '#022c22');
+                    ctx.fillStyle = bodyGrad;
+                    ctx.fillRect(-halfW, -bodyH, halfW * 2, bodyH);
+
+                    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+                    ctx.lineWidth = 0.9;
+                    ctx.beginPath();
+                    ctx.moveTo(-halfW * 0.38, 0);
+                    ctx.lineTo(-halfW * 0.38, -bodyH);
+                    ctx.moveTo(halfW * 0.38, 0);
+                    ctx.lineTo(halfW * 0.38, -bodyH);
+                    ctx.stroke();
+
+                    if (bodyH > 45) {
+                        ctx.save();
+                        ctx.translate(0, -bodyH * 0.45);
+                        ctx.rotate(-Math.PI * 0.5);
+                        ctx.fillStyle = 'rgba(253, 224, 71, 0.85)';
+                        ctx.font = 'bold 5.5px "Courier Prime", monospace';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('HB // 5MM', 0, 2);
+                        ctx.restore();
+                    }
+
+                    const ferruleH = Math.min(13, bodyH * 0.2);
+                    const fGrad = ctx.createLinearGradient(-halfW, 0, halfW, 0);
+                    fGrad.addColorStop(0, '#71717a');
+                    fGrad.addColorStop(0.45, '#f4f4f5');
+                    fGrad.addColorStop(1, '#52525b');
+                    ctx.fillStyle = fGrad;
+                    ctx.fillRect(-halfW, -ferruleH - 6, halfW * 2, ferruleH);
+
+                    ctx.fillStyle = '#fda4af';
+                    ctx.beginPath();
+                    ctx.roundRect(-halfW + 0.4, -6, (halfW - 0.4) * 2, 8, [0, 0, 3, 3]);
+                    ctx.fill();
+                }
+
+                if (tipMode === 'SHARPENED') {
+                    const sharpExtra = 10;
+                    const tipTopY = -len - sharpExtra;
+
+                    const wg = ctx.createLinearGradient(-halfW, -bodyH, halfW, -bodyH);
+                    wg.addColorStop(0, '#c28b59');
+                    wg.addColorStop(0.38, '#fbe2b8');
+                    wg.addColorStop(1, '#a66e3e');
+                    ctx.fillStyle = wg;
+
+                    ctx.beginPath();
+                    ctx.moveTo(-halfW, -bodyH);
+                    ctx.quadraticCurveTo(-halfW * 0.5, -bodyH - 4.5, 0, -bodyH - 1.5);
+                    ctx.quadraticCurveTo(halfW * 0.5, -bodyH - 4.5, halfW, -bodyH);
+                    ctx.lineTo(1.7, -len + 3);
+                    ctx.lineTo(-1.7, -len + 3);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    const leadGrad = ctx.createLinearGradient(-2, -len, 2, -len);
+                    leadGrad.addColorStop(0, '#09090b');
+                    leadGrad.addColorStop(0.4, '#52525b');
+                    leadGrad.addColorStop(1, '#18181b');
+                    ctx.fillStyle = leadGrad;
+                    ctx.beginPath();
+                    ctx.moveTo(-1.85, -len + 3.5);
+                    ctx.lineTo(0, tipTopY);
+                    ctx.lineTo(1.85, -len + 3.5);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+                    ctx.lineWidth = 0.85;
+                    ctx.beginPath();
+                    ctx.moveTo(-0.5, -len + 2);
+                    ctx.lineTo(0, tipTopY + 1);
+                    ctx.stroke();
+                } else if (tipMode === 'BROKEN' || tipMode === true) {
+                    const wg = ctx.createLinearGradient(-halfW, -bodyH, halfW, -bodyH);
+                    wg.addColorStop(0, '#c28b59');
+                    wg.addColorStop(0.4, '#f3d2a6');
+                    wg.addColorStop(1, '#a66e3e');
+                    ctx.fillStyle = wg;
+
+                    ctx.beginPath();
+                    ctx.moveTo(-halfW, -bodyH);
+                    ctx.quadraticCurveTo(-halfW * 0.5, -bodyH - 4, 0, -bodyH - 1);
+                    ctx.quadraticCurveTo(halfW * 0.5, -bodyH - 4, halfW, -bodyH);
+                    ctx.lineTo(2.9, -len);
+                    ctx.lineTo(-2.9, -len);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.strokeStyle = '#8c582b';
+                    ctx.lineWidth = 1.0;
+                    ctx.beginPath();
+                    ctx.moveTo(-2.9, -len);
+                    ctx.lineTo(-1.3, -len + 2.2);
+                    ctx.lineTo(0.2, -len - 1.2);
+                    ctx.lineTo(1.6, -len + 1.8);
+                    ctx.lineTo(2.9, -len);
+                    ctx.stroke();
+                }
+
+                ctx.restore();
+            }
+
+            function drawClockFace(cx, cy, r) {
+                ctx.save();
+                ctx.translate(cx, cy);
+
+                ctx.fillStyle = 'rgba(0,0,0,0.22)';
+                ctx.beginPath();
+                ctx.arc(3, 5, r + 3, 0, Math.PI * 2);
+                ctx.fill();
+
+                const frameGrad = ctx.createLinearGradient(-r, -r, r, r);
+                frameGrad.addColorStop(0, '#92400e');
+                frameGrad.addColorStop(0.5, '#5c2808');
+                frameGrad.addColorStop(1, '#3b1704');
+                ctx.fillStyle = frameGrad;
+                ctx.beginPath();
+                ctx.arc(0, 0, r + 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                const dialGrad = ctx.createRadialGradient(-6, -6, 4, 0, 0, r);
+                dialGrad.addColorStop(0, '#ffffff');
+                dialGrad.addColorStop(0.85, '#f4f4f5');
+                dialGrad.addColorStop(1, '#d4d4d8');
+                ctx.fillStyle = dialGrad;
+                ctx.beginPath();
+                ctx.arc(0, 0, r - 1.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = '#27272a';
+                for (let m = 0; m < 12; m++) {
+                    const a = (m / 12) * Math.PI * 2;
+                    ctx.lineWidth = m % 3 === 0 ? 2.2 : 1.1;
+                    ctx.beginPath();
+                    ctx.moveTo(Math.sin(a) * (r - 8), -Math.cos(a) * (r - 8));
+                    ctx.lineTo(Math.sin(a) * (r - 3.5), -Math.cos(a) * (r - 3.5));
+                    ctx.stroke();
+                }
+
+                ctx.strokeStyle = '#18181b';
+                ctx.lineWidth = 2.6;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(13, 9);
+                ctx.stroke();
+
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(-4, -21);
+                ctx.stroke();
+
+                ctx.fillStyle = '#b91c1c';
+                ctx.beginPath();
+                ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            // STAGE 2 10連勝以上：部屋の右側のドア＆ひょっこり覗くお母さんのパトロール描画
+            function drawPatrolDoorAndMother() {
+                if (state.stage !== 2 || !state.patrolActive) return;
+
+                const doorW = 92;
+                const doorH = 268;
+                const doorX = state.bookshelfX + state.bookshelfW + 18;
+                const doorY = state.floorY - doorH;
+
+                ctx.save();
+
+                // ドア枠
+                ctx.fillStyle = '#5c2808';
+                ctx.fillRect(doorX - 7, doorY - 7, doorW + 14, doorH + 7);
+
+                // 奥の廊下（ドアが開いた時に見える暗い空間）
+                const hallGrad = ctx.createLinearGradient(doorX, doorY, doorX + doorW, doorY);
+                hallGrad.addColorStop(0, '#09090b');
+                hallGrad.addColorStop(1, '#27272a');
+                ctx.fillStyle = hallGrad;
+                ctx.fillRect(doorX, doorY, doorW, doorH);
+
+                // ドアの隙間からひょっこり顔を出すお母さん（クリップしてドアの内側から覗かせる）
+                if (state.motherPeekRatio > 0.02) {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.rect(doorX, doorY, doorW, doorH);
+                    ctx.clip();
+
+                    const peekOffset = (1 - state.motherPeekRatio) * 56;
+                    const mx = doorX + 28 + peekOffset;
+                    const my = doorY + 118;
+
+                    // 肩・エプロンちら見え
+                    ctx.fillStyle = '#9d174d';
+                    ctx.beginPath();
+                    ctx.ellipse(mx + 14, my + 62, 34, 48, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.ellipse(mx + 6, my + 68, 22, 42, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // お母さんの顔
+                    ctx.fillStyle = '#e6b492';
+                    ctx.strokeStyle = '#5c2d1e';
+                    ctx.lineWidth = 1.8;
+                    ctx.beginPath();
+                    ctx.ellipse(mx, my, 25, 29, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // お団子ヘア
+                    ctx.fillStyle = '#18181b';
+                    ctx.beginPath();
+                    ctx.arc(mx + 8, my - 33, 13, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(mx + 2, my - 8, 27, Math.PI * 0.95, Math.PI * 2.02);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // 怒りマーク
+                    ctx.strokeStyle = '#dc2626';
+                    ctx.lineWidth = 2.0;
+                    ctx.beginPath();
+                    ctx.moveTo(mx + 12, my - 20); ctx.lineTo(mx + 15, my - 15); ctx.lineTo(mx + 20, my - 17);
+                    ctx.moveTo(mx + 19, my - 22); ctx.lineTo(mx + 17, my - 18); ctx.lineTo(mx + 21, my - 14);
+                    ctx.stroke();
+
+                    // 鋭い監視の眉＆目（左の少年の方を睨む）
+                    ctx.strokeStyle = '#09090b';
+                    ctx.lineWidth = 3.2;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(mx - 20, my - 11); ctx.lineTo(mx - 6, my - 4);
+                    ctx.moveTo(mx + 14, my - 11); ctx.lineTo(mx + 2, my - 4);
+                    ctx.stroke();
+
+                    for (const ex of [mx - 12, mx + 6]) {
+                        ctx.fillStyle = '#ffffff';
+                        ctx.beginPath();
+                        ctx.ellipse(ex, my + 2, 6.2, 4.6, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.fillStyle = '#09090b';
+                        ctx.beginPath();
+                        ctx.arc(ex - 2.2, my + 2, 2.5, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    // ドアの縁を掴むお母さんの手
+                    ctx.fillStyle = '#e6b492';
+                    ctx.strokeStyle = '#5c2d1e';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.roundRect(mx - 26, my + 32, 13, 18, 5);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.restore();
+                }
+
+                // 木製のドア板（右蝶番で奥へ開く遠近パース表現）
+                const open = state.doorOpenRatio;
+                const leafW = doorW * (1 - open * 0.78);
+                const hingeX = doorX + doorW;
+                const frontX = hingeX - leafW;
+                const skewY = open * 16;
+
+                const doorGrad = ctx.createLinearGradient(frontX, doorY, hingeX, doorY);
+                doorGrad.addColorStop(0, '#92400e');
+                doorGrad.addColorStop(0.5, '#78350f');
+                doorGrad.addColorStop(1, '#451a03');
+                ctx.fillStyle = doorGrad;
+                ctx.strokeStyle = '#3b1704';
+                ctx.lineWidth = 2;
+
+                ctx.beginPath();
+                ctx.moveTo(frontX, doorY - skewY * 0.4);
+                ctx.lineTo(hingeX, doorY);
+                ctx.lineTo(hingeX, doorY + doorH);
+                ctx.lineTo(frontX, doorY + doorH + skewY * 0.4);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // ドアノブ
+                const knobX = frontX + leafW * 0.16;
+                const knobY = doorY + doorH * 0.54;
+                ctx.fillStyle = '#facc15';
+                ctx.beginPath();
+                ctx.arc(knobX, knobY, Math.max(2.5, 4.5 * (1 - open * 0.4)), 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            // 割れた窓から心配そうに顔を覗かせる柴犬の描画
+            function drawWorriedDogInWindow(winX, winY, winW, winH, peekProgress) {
+                const ease = 1 - Math.pow(1 - Math.min(1, peekProgress), 3);
+                const bobY = Math.sin(state.time * 4.2) * 1.4;
+                const headX = winX + winW * 0.56;
+                const sillY = winY + winH;
+                const riseOffset = (1 - ease) * 38;
+                const headY = sillY - 22 + riseOffset + bobY;
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(winX, winY, winW, winH);
+                ctx.clip();
+
+                // 胴体・首元（白クリームの胸毛）
+                ctx.fillStyle = '#d97706';
+                ctx.beginPath();
+                ctx.ellipse(headX, headY + 26, 22, 20, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#fef3c7';
+                ctx.beginPath();
+                ctx.ellipse(headX, headY + 27, 13, 15, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 左右の三角立ち耳（心配そうに少し外へ垂れ気味）
+                for (const s of [-1, 1]) {
+                    ctx.save();
+                    ctx.translate(headX + s * 16, headY - 14);
+                    ctx.rotate(s * 0.28);
+                    ctx.fillStyle = '#b45309';
+                    ctx.beginPath();
+                    ctx.moveTo(-7, 6);
+                    ctx.lineTo(0, -14);
+                    ctx.lineTo(8, 6);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.fillStyle = '#fde68a';
+                    ctx.beginPath();
+                    ctx.moveTo(-4, 4);
+                    ctx.lineTo(0, -9);
+                    ctx.lineTo(4, 4);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // 頭部の輪郭（柴犬の茶色い毛並み）
+                const furGrad = ctx.createRadialGradient(headX - 5, headY - 6, 4, headX, headY, 26);
+                furGrad.addColorStop(0, '#f59e0b');
+                furGrad.addColorStop(0.7, '#d97706');
+                furGrad.addColorStop(1, '#92400e');
+                ctx.fillStyle = furGrad;
+                ctx.beginPath();
+                ctx.ellipse(headX, headY, 23, 20, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 白い頬〜マズル（柴犬のウラジロ模様）
+                ctx.fillStyle = '#fffbeb';
+                ctx.beginPath();
+                ctx.ellipse(headX - 9, headY + 6, 11, 8, -0.2, 0, Math.PI * 2);
+                ctx.ellipse(headX + 9, headY + 6, 11, 8, 0.2, 0, Math.PI * 2);
+                ctx.ellipse(headX, headY + 8, 10, 8, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 白い麻呂眉（ハの字に下がった心配眉）
+                ctx.fillStyle = '#fef3c7';
+                ctx.beginPath();
+                ctx.ellipse(headX - 8, headY - 7, 3.8, 2.0, -0.42, 0, Math.PI * 2);
+                ctx.ellipse(headX + 8, headY - 7, 3.8, 2.0, 0.42, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 心配そうに見つめるうるうるの黒目
+                for (const s of [-1, 1]) {
+                    const ex = headX + s * 8.5;
+                    const ey = headY - 1;
+                    ctx.fillStyle = '#18181b';
+                    ctx.beginPath();
+                    ctx.arc(ex, ey, 3.4, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(ex - 1.0, ey - 1.1, 1.3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // 黒い鼻＆少し開いた心配そうな口
+                ctx.fillStyle = '#18181b';
+                ctx.beginPath();
+                ctx.ellipse(headX, headY + 5.5, 3.6, 2.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = '#451a03';
+                ctx.lineWidth = 1.5;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(headX, headY + 8);
+                ctx.lineTo(headX, headY + 11);
+                ctx.moveTo(headX - 4.5, headY + 12.5);
+                ctx.quadraticCurveTo(headX, headY + 10.5, headX + 4.5, headY + 12.5);
+                ctx.stroke();
+
+                ctx.restore();
+
+                // 窓枠の下桟（窓台）の上にちょこんと乗せた左右の前足（クリップ外で手前に描画）
+                if (ease > 0.35) {
+                    const pawAlpha = Math.min(1, (ease - 0.35) / 0.65);
+                    ctx.save();
+                    ctx.globalAlpha = pawAlpha;
+                    for (const s of [-1, 1]) {
+                        const px = headX + s * 14;
+                        const py = sillY + 3 + bobY * 0.4;
+                        ctx.fillStyle = '#fef3c7';
+                        ctx.strokeStyle = '#92400e';
+                        ctx.lineWidth = 1.4;
+                        ctx.beginPath();
+                        ctx.ellipse(px, py, 6.5, 4.8, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.beginPath();
+                        ctx.moveTo(px - 2, py + 1);
+                        ctx.lineTo(px - 2, py + 4);
+                        ctx.moveTo(px + 2, py + 1);
+                        ctx.lineTo(px + 2, py + 4);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                }
+            }
+
+            // 筋肉質な腕の描画（三角筋の盛り上がり・二頭筋の力こぶ・前腕の隆起・筋繊維の陰影）
+            function drawMuscularLimb(x1, y1, x2, y2, rStart, rMid, rEnd, bendSign) {
+                const dx = x2 - x1;
+                const dy = y2 - y1;
+                const len = Math.hypot(dx, dy);
+                if (len < 2) return;
+                const nx = -dy / len;
+                const ny = dx / len;
+                const tx = dx / len;
+                const ty = dy / len;
+
+                const mx = (x1 + x2) * 0.5 + nx * (rMid * 0.42 * bendSign);
+                const my = (y1 + y2) * 0.5 + ny * (rMid * 0.42 * bendSign);
+
+                const p1x = x1 + nx * rStart;
+                const p1y = y1 + ny * rStart;
+                const p2x = mx + nx * rMid;
+                const p2y = my + ny * rMid;
+                const p3x = x2 + nx * rEnd;
+                const p3y = y2 + ny * rEnd;
+
+                const q1x = x1 - nx * rStart;
+                const q1y = y1 - ny * rStart;
+                const q2x = mx - nx * rMid;
+                const q2y = my - ny * rMid;
+                const q3x = x2 - nx * rEnd;
+                const q3y = y2 - ny * rEnd;
+
+                ctx.save();
+                const grad = ctx.createLinearGradient(
+                    mx + nx * rMid, my + ny * rMid,
+                    mx - nx * rMid, my - ny * rMid
+                );
+                grad.addColorStop(0, '#f7ccb0');
+                grad.addColorStop(0.3, '#e09d74');
+                grad.addColorStop(0.72, '#b56c42');
+                grad.addColorStop(1, '#75391d');
+
+                ctx.fillStyle = grad;
+                ctx.strokeStyle = '#5c2d1e';
+                ctx.lineWidth = 2.6;
+                ctx.lineJoin = 'round';
+
+                ctx.beginPath();
+                ctx.moveTo(p1x, p1y);
+                ctx.quadraticCurveTo(
+                    (p1x + p2x) * 0.5 + nx * (rMid * 0.34),
+                    (p1y + p2y) * 0.5 + ny * (rMid * 0.34),
+                    p2x, p2y
+                );
+                ctx.quadraticCurveTo(
+                    (p2x + p3x) * 0.5 + nx * (rEnd * 0.22),
+                    (p2y + p3y) * 0.5 + ny * (rEnd * 0.22),
+                    p3x, p3y
+                );
+                ctx.lineTo(q3x, q3y);
+                ctx.quadraticCurveTo(
+                    (q2x + q3x) * 0.5 - nx * (rEnd * 0.22),
+                    (q2y + q3y) * 0.5 - ny * (rEnd * 0.22),
+                    q2x, q2y
+                );
+                ctx.quadraticCurveTo(
+                    (q1x + q2x) * 0.5 - nx * (rMid * 0.28),
+                    (q1y + q2y) * 0.5 - ny * (rMid * 0.28),
+                    q1x, q1y
+                );
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // 筋の溝（二頭筋・三頭筋・腕橈骨筋のセパレーション）
+                ctx.strokeStyle = 'rgba(82, 36, 20, 0.48)';
+                ctx.lineWidth = Math.max(1.4, rMid * 0.09);
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(x1 + tx * len * 0.16, y1 + ty * len * 0.16);
+                ctx.quadraticCurveTo(
+                    mx + nx * (rMid * 0.18 * bendSign),
+                    my + ny * (rMid * 0.18 * bendSign),
+                    x2 - tx * len * 0.16,
+                    y2 - ty * len * 0.16
+                );
+                ctx.stroke();
+
+                // 筋腹の光沢ハイライト
+                ctx.strokeStyle = 'rgba(255, 242, 228, 0.38)';
+                ctx.lineWidth = Math.max(1.3, rMid * 0.11);
+                ctx.beginPath();
+                ctx.moveTo(x1 + tx * len * 0.2 + nx * rStart * 0.45, y1 + ty * len * 0.2 + ny * rStart * 0.45);
+                ctx.quadraticCurveTo(
+                    mx + nx * rMid * 0.62,
+                    my + ny * rMid * 0.62,
+                    x2 - tx * len * 0.2 + nx * rEnd * 0.42,
+                    y2 - ty * len * 0.2 + ny * rEnd * 0.42
+                );
+                ctx.stroke();
+
+                ctx.restore();
+            }
+
+            // 画面左側（お母さんの右手側）で繰り出す剛腕パンチの拳（親指が内側にロックされた右手拳）
+            function drawRealisticRightFist(x, y, scale) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.scale(scale, scale);
+
+                // 手首〜前腕の太い接続部
+                const armGrad = ctx.createLinearGradient(-38, 22, 38, 92);
+                armGrad.addColorStop(0, '#b87650');
+                armGrad.addColorStop(0.55, '#e2a984');
+                armGrad.addColorStop(1, '#8c5334');
+                ctx.fillStyle = armGrad;
+                ctx.strokeStyle = '#5c2d1e';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.roundRect(-36, 16, 72, 76, 18);
+                ctx.fill();
+                ctx.stroke();
+
+                // 拳本体
+                const palmGrad = ctx.createRadialGradient(-10, -10, 8, 0, 0, 58);
+                palmGrad.addColorStop(0, '#f5cbb0');
+                palmGrad.addColorStop(0.6, '#dc9e78');
+                palmGrad.addColorStop(1, '#8c5334');
+                ctx.fillStyle = palmGrad;
+                ctx.beginPath();
+                ctx.roundRect(-50, -38, 100, 70, 22);
+                ctx.fill();
+                ctx.stroke();
+
+                // 右手正面パンチの4本指（左端から人差し指・中指・薬指・小指）
+                const fingers = [
+                    { fx: -36, fw: 23, fh: 40, fy: -38 },
+                    { fx: -11, fw: 25, fh: 43, fy: -40 },
+                    { fx: 14,  fw: 24, fh: 41, fy: -38 },
+                    { fx: 37,  fw: 21, fh: 36, fy: -34 }
+                ];
+                for (let i = 0; i < fingers.length; i++) {
+                    const fg = fingers[i];
+                    const fGrad = ctx.createLinearGradient(fg.fx - fg.fw * 0.5, fg.fy, fg.fx + fg.fw * 0.5, fg.fy + fg.fh);
+                    fGrad.addColorStop(0, '#f7d3ba');
+                    fGrad.addColorStop(0.55, '#dfa17b');
+                    fGrad.addColorStop(1, '#8c5334');
+                    ctx.fillStyle = fGrad;
+                    ctx.strokeStyle = '#5c2d1e';
+                    ctx.lineWidth = 2.6;
+                    ctx.beginPath();
+                    ctx.roundRect(fg.fx - fg.fw * 0.5, fg.fy, fg.fw, fg.fh, 9);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.strokeStyle = 'rgba(92, 45, 30, 0.55)';
+                    ctx.lineWidth = 1.6;
+                    ctx.beginPath();
+                    ctx.moveTo(fg.fx - fg.fw * 0.28, fg.fy + fg.fh * 0.48);
+                    ctx.lineTo(fg.fx + fg.fw * 0.28, fg.fy + fg.fh * 0.48);
+                    ctx.stroke();
+                }
+
+                // 右手の親指（左側・内側から人差し指・中指をロック）
+                ctx.save();
+                ctx.translate(-14, 8);
+                ctx.rotate(-0.22);
+                const thumbGrad = ctx.createLinearGradient(-34, -14, 34, 14);
+                thumbGrad.addColorStop(0, '#8c5334');
+                thumbGrad.addColorStop(0.65, '#f7d3ba');
+                thumbGrad.addColorStop(1, '#dfa17b');
+                ctx.fillStyle = thumbGrad;
+                ctx.strokeStyle = '#5c2d1e';
+                ctx.lineWidth = 2.8;
+                ctx.beginPath();
+                ctx.roundRect(-34, -13, 66, 26, 13);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.strokeStyle = 'rgba(92, 45, 30, 0.5)';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.moveTo(-2, -7);
+                ctx.lineTo(-2, 7);
+                ctx.stroke();
+                ctx.restore();
+
+                ctx.restore();
+            }
+
+            function drawHomeworkScene() {
+                const bx = state.boyX;
+                const hy = state.boyHeadY;
+                const floorY = state.floorY;
+                const isGold = state.goldUnlocked;
+
+                // 1. 部屋の壁（上部天井モールディング＋ストライプ壁紙）
+                const wallGrad = ctx.createLinearGradient(0, hy - 360, 0, floorY);
+                wallGrad.addColorStop(0, '#ded3c1');
+                wallGrad.addColorStop(0.65, '#e8dfd1');
+                wallGrad.addColorStop(1, '#cfc2ae');
+                ctx.fillStyle = wallGrad;
+                ctx.fillRect(-state.width, -state.height, state.width * 3, floorY + state.height);
+
+                ctx.fillStyle = 'rgba(168, 150, 124, 0.14)';
+                for (let sx = bx - 500; sx < bx + 520; sx += 22) {
+                    ctx.fillRect(sx, hy - 260, 9, floorY - (hy - 260));
+                }
+
+                // 天井の廻り縁
+                ctx.fillStyle = '#f5efe6';
+                ctx.fillRect(-state.width, hy - 275, state.width * 3, 16);
+                ctx.fillStyle = '#b8a890';
+                ctx.fillRect(-state.width, hy - 259, state.width * 3, 4);
+
+                // 2. フローリングの床＆巾木
+                ctx.fillStyle = '#78350f';
+                ctx.fillRect(-state.width, floorY - 12, state.width * 3, 12);
+
+                const floorGrad = ctx.createLinearGradient(0, floorY, 0, floorY + 260);
+                floorGrad.addColorStop(0, '#92400e');
+                floorGrad.addColorStop(0.45, '#78350f');
+                floorGrad.addColorStop(1, '#451a03');
+                ctx.fillStyle = floorGrad;
+                ctx.fillRect(-state.width, floorY, state.width * 3, 300);
+
+                ctx.strokeStyle = 'rgba(40, 15, 3, 0.45)';
+                ctx.lineWidth = 1.5;
+                for (let fy = floorY + 14; fy < floorY + 220; fy += 18) {
+                    ctx.beginPath();
+                    ctx.moveTo(-state.width, fy);
+                    ctx.lineTo(state.width * 2, fy);
+                    ctx.stroke();
+                }
+
+                // 2.5. 床に空いた弾痕穴（遠近感に合わせて楕円形・フローリングのささくれ・木くず）
+                for (let i = 0; i < state.floorHoles.length; i++) {
+                    const fh = state.floorHoles[i];
+                    const seed = fh.seed || (i * 2.13 + 0.7);
+                    ctx.save();
+                    ctx.translate(fh.x, fh.y);
+
+                    for (let c = 0; c < 6; c++) {
+                        const dir = c % 2 === 0 ? 1 : -1;
+                        const spreadY = ((c - 2.5) / 3) * fh.r * 0.55;
+                        const crackLen = fh.r * 1.4 + 12 + ((Math.sin(seed * 4 + c * 3.1) + 1) * 0.5) * 18;
+                        ctx.strokeStyle = 'rgba(38, 14, 2, 0.78)';
+                        ctx.lineWidth = 1.3;
+                        ctx.beginPath();
+                        ctx.moveTo(dir * fh.r * 0.85, spreadY);
+                        ctx.lineTo(dir * (fh.r * 0.85 + crackLen * 0.55), spreadY + Math.sin(seed + c) * 2.2);
+                        ctx.lineTo(dir * (fh.r * 0.85 + crackLen), spreadY + Math.cos(seed + c * 2) * 3.0);
+                        ctx.stroke();
+                    }
+
+                    ctx.fillStyle = '#d97706';
+                    ctx.beginPath();
+                    for (let p = 0; p < 12; p++) {
+                        const pa = (p / 12) * Math.PI * 2;
+                        const rx = fh.r * 1.45 + Math.sin(seed * 6 + p * 3.3) * 2.4;
+                        const ry = fh.r * 0.72 + Math.cos(seed * 4 + p * 2.7) * 1.3;
+                        if (p === 0) ctx.moveTo(Math.cos(pa) * rx, Math.sin(pa) * ry);
+                        else ctx.lineTo(Math.cos(pa) * rx, Math.sin(pa) * ry);
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+
+                    const fHoleGrad = ctx.createRadialGradient(-fh.r * 0.2, -fh.r * 0.1, 0.5, 0, 0, fh.r * 1.25);
+                    fHoleGrad.addColorStop(0, '#09090b');
+                    fHoleGrad.addColorStop(0.75, '#1c1917');
+                    fHoleGrad.addColorStop(1, '#451a03');
+                    ctx.fillStyle = fHoleGrad;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, fh.r * 1.18, fh.r * 0.56, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.restore();
+                }
+
+                // 3. 左奥の腰高窓（結果画面でも見切れないよう左へ配置、破壊後は割れガラス＆心配そうに顔を出す柴犬）
+                const winX = bx - 300;
+                const winY = hy - 185;
+                const winW = 102;
+                const winH = 148;
+
+                const skyGrad = ctx.createLinearGradient(winX, winY, winX, winY + winH);
+                skyGrad.addColorStop(0, '#38bdf8');
+                skyGrad.addColorStop(0.65, '#bae6fd');
+                skyGrad.addColorStop(1, '#fef3c7');
+                ctx.fillStyle = skyGrad;
+                ctx.fillRect(winX, winY, winW, winH);
+
+                ctx.fillStyle = 'rgba(255,255,255,0.85)';
+                ctx.beginPath();
+                ctx.arc(winX + 32, winY + 42, 15, 0, Math.PI * 2);
+                ctx.arc(winX + 48, winY + 38, 19, 0, Math.PI * 2);
+                ctx.arc(winX + 64, winY + 44, 14, 0, Math.PI * 2);
+                ctx.fill();
+
+                if (!state.windowBroken) {
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+                    ctx.beginPath();
+                    ctx.moveTo(winX + 12, winY + 10);
+                    ctx.lineTo(winX + 36, winY + 10);
+                    ctx.lineTo(winX + 18, winY + winH - 10);
+                    ctx.lineTo(winX + 6, winY + winH - 10);
+                    ctx.closePath();
+                    ctx.fill();
+                } else {
+                    const hx = state.windowBreakHole ? state.windowBreakHole.x : (winX + winW * 0.55);
+                    const hyHole = state.windowBreakHole ? state.windowBreakHole.y : (winY + winH * 0.45);
+
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.rect(winX, winY, winW, winH);
+                    ctx.clip();
+
+                    ctx.fillStyle = 'rgba(224, 242, 254, 0.62)';
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+                    ctx.lineWidth = 1.2;
+
+                    const edgeShards = [
+                        [winX, winY, winX + 36, winY, winX + 16, winY + 26],
+                        [winX + winW, winY, winX + winW - 40, winY, winX + winW - 14, winY + 32],
+                        [winX, winY + 38, winX + 18, winY + 55, winX, winY + 88],
+                        [winX + winW, winY + 44, winX + winW - 20, winY + 66, winX + winW, winY + 98],
+                        [winX, winY + winH, winX + 24, winY + winH, winX + 10, winY + winH - 22]
+                    ];
+                    for (const [x1, y1, x2, y2, x3, y3] of edgeShards) {
+                        ctx.beginPath();
+                        ctx.moveTo(x1, y1);
+                        ctx.lineTo(x2, y2);
+                        ctx.lineTo(x3, y3);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+                    }
+
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+                    ctx.lineWidth = 1.1;
+                    for (let r = 0; r < 8; r++) {
+                        const ra = (r / 8) * Math.PI * 2 + 0.2;
+                        ctx.beginPath();
+                        ctx.moveTo(hx + Math.cos(ra) * 18, hyHole + Math.sin(ra) * 18);
+                        ctx.lineTo(hx + Math.cos(ra) * 65, hyHole + Math.sin(ra) * 65);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                }
+
+                ctx.strokeStyle = '#78350f';
+                ctx.lineWidth = 7;
+                ctx.strokeRect(winX, winY, winW, winH);
+                if (!state.windowBroken) {
+                    ctx.lineWidth = 3.5;
+                    ctx.beginPath();
+                    ctx.moveTo(winX + winW * 0.5, winY);
+                    ctx.lineTo(winX + winW * 0.5, winY + winH);
+                    ctx.moveTo(winX, winY + winH * 0.5);
+                    ctx.lineTo(winX + winW, winY + winH * 0.5);
+                    ctx.stroke();
+                }
+
+                ctx.fillStyle = '#92400e';
+                ctx.fillRect(winX - 8, winY + winH, winW + 16, 9);
+
+                if (state.windowBroken) {
+                    drawWorriedDogInWindow(winX, winY, winW, winH, state.dogPeekT);
+                }
+
+                ctx.fillStyle = '#d97706';
+                ctx.beginPath();
+                ctx.moveTo(winX - 8, winY - 6);
+                ctx.lineTo(winX + 18, winY - 6);
+                ctx.quadraticCurveTo(winX + 7, winY + winH * 0.5, winX + 20, winY + winH + 8);
+                ctx.lineTo(winX - 10, winY + winH + 8);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.save();
+                const rayGrad = ctx.createLinearGradient(winX + 20, winY, bx + 60, floorY);
+                rayGrad.addColorStop(0, 'rgba(255, 251, 220, 0.24)');
+                rayGrad.addColorStop(1, 'rgba(255, 251, 220, 0.0)');
+                ctx.fillStyle = rayGrad;
+                ctx.beginPath();
+                ctx.moveTo(winX + 10, winY + 10);
+                ctx.lineTo(winX + winW, winY + 10);
+                ctx.lineTo(bx + 120, floorY);
+                ctx.lineTo(bx - 180, floorY);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+
+                for (let i = 0; i < state.windowShards.length; i++) {
+                    const ws = state.windowShards[i];
+                    ctx.save();
+                    ctx.translate(ws.x, ws.y);
+                    ctx.rotate(ws.rot);
+                    ctx.fillStyle = 'rgba(224, 242, 254, 0.85)';
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+                    ctx.lineWidth = 0.9;
+                    ctx.beginPath();
+                    ctx.moveTo(-ws.size, 0);
+                    ctx.lineTo(0, -ws.size * 0.75);
+                    ctx.lineTo(ws.size * 0.85, ws.size * 0.25);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // 4. 右側の木製本棚（撃ち抜かれた棚は本が吹き飛んで空きスペースになる）
+                const shX = state.bookshelfX;
+                const shY = state.bookshelfY;
+                const shW = state.bookshelfW;
+                const shH = state.bookshelfH;
+
+                ctx.fillStyle = '#5c2808';
+                ctx.fillRect(shX, shY, shW, shH);
+                ctx.fillStyle = '#3b1704';
+                ctx.fillRect(shX + 7, shY + 7, shW - 14, shH - 14);
+
+                const bookColors = ['#dc2626', '#2563eb', '#16a34a', '#d97706', '#7c3aed', '#0891b2'];
+                for (let row = 0; row < 4; row++) {
+                    const rowY = shY + 10 + row * 60;
+                    ctx.fillStyle = '#78350f';
+                    ctx.fillRect(shX + 6, rowY + 48, shW - 12, 6);
+
+                    const isRowBlown = state.bookshelfHitSlots.includes(row);
+                    if (!isRowBlown) {
+                        for (let bIdx = 0; bIdx < 7; bIdx++) {
+                            const bw = 11;
+                            const bh = 36 + ((row + bIdx) % 3) * 4;
+                            const bookX = shX + 12 + bIdx * 13;
+                            const bookY = rowY + 48 - bh;
+                            ctx.fillStyle = bookColors[(row * 2 + bIdx) % bookColors.length];
+                            ctx.fillRect(bookX, bookY, bw, bh);
+                            ctx.fillStyle = 'rgba(255,255,255,0.28)';
+                            ctx.fillRect(bookX + 2, bookY + 5, bw - 4, 3);
+                        }
+                    } else {
+                        ctx.fillStyle = '#18181b';
+                        ctx.beginPath();
+                        ctx.arc(shX + shW * 0.5, rowY + 26, 7, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.save();
+                        ctx.translate(shX + 24, rowY + 44);
+                        ctx.rotate(1.25);
+                        ctx.fillStyle = bookColors[row % bookColors.length];
+                        ctx.fillRect(-16, -5, 32, 10);
+                        ctx.restore();
+                    }
+                }
+
+                // 4.5. STAGE 2 10連勝以上：本棚の右隣のドア＆お母さんの定期パトロール
+                drawPatrolDoorAndMother();
+
+                // 5. 壁に空いた過去の弾痕穴（小さめサイズ＆枝分かれするリアルな亀裂表現）
+                for (let i = 0; i < state.wallHoles.length; i++) {
+                    const h = state.wallHoles[i];
+                    const seed = h.seed || (i * 1.73 + 0.5);
+                    ctx.save();
+                    ctx.translate(h.x, h.y);
+
+                    const mainCracks = 7;
+                    for (let c = 0; c < mainCracks; c++) {
+                        const baseAng = (c / mainCracks) * Math.PI * 2 + Math.sin(seed + c * 2.1) * 0.35;
+                        const totalLen = h.r + 14 + ((Math.sin(seed * 3 + c * 4.7) + 1) * 0.5) * 20;
+
+                        ctx.strokeStyle = 'rgba(42, 30, 20, 0.72)';
+                        ctx.lineWidth = 1.25;
+                        ctx.lineCap = 'round';
+                        ctx.beginPath();
+                        let cx = Math.cos(baseAng) * (h.r * 0.85);
+                        let cy = Math.sin(baseAng) * (h.r * 0.85);
+                        ctx.moveTo(cx, cy);
+
+                        const steps = 4;
+                        for (let s = 1; s <= steps; s++) {
+                            const frac = s / steps;
+                            const jitter = Math.sin(seed * 7 + c * 3.1 + s * 5.3) * 0.28;
+                            const ang = baseAng + jitter;
+                            const dist = h.r * 0.85 + (totalLen - h.r * 0.85) * frac;
+                            const nx = Math.cos(ang) * dist;
+                            const ny = Math.sin(ang) * dist;
+                            ctx.lineTo(nx, ny);
+
+                            if (s === 2 && (c % 2 === 0)) {
+                                const subAng = ang + (c % 4 === 0 ? 0.52 : -0.52);
+                                const subLen = totalLen * 0.42;
+                                ctx.moveTo(nx, ny);
+                                ctx.lineTo(nx + Math.cos(subAng) * subLen, ny + Math.sin(subAng) * subLen);
+                                ctx.moveTo(nx, ny);
+                            }
+                            cx = nx;
+                            cy = ny;
+                        }
+                        ctx.stroke();
+
+                        ctx.strokeStyle = 'rgba(255, 250, 240, 0.42)';
+                        ctx.lineWidth = 0.65;
+                        ctx.beginPath();
+                        ctx.moveTo(Math.cos(baseAng) * h.r + 0.6, Math.sin(baseAng) * h.r + 0.6);
+                        ctx.lineTo(cx + 0.6, cy + 0.6);
+                        ctx.stroke();
+                    }
+
+                    ctx.fillStyle = '#efe7d6';
+                    ctx.beginPath();
+                    for (let p = 0; p < 12; p++) {
+                        const pa = (p / 12) * Math.PI * 2;
+                        const pr = h.r + 1.6 + Math.sin(seed * 5 + p * 2.9) * 1.1;
+                        if (p === 0) ctx.moveTo(Math.cos(pa) * pr, Math.sin(pa) * pr);
+                        else ctx.lineTo(Math.cos(pa) * pr, Math.sin(pa) * pr);
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+
+                    const holeGrad = ctx.createRadialGradient(-h.r * 0.25, -h.r * 0.25, 0.5, 0, 0, h.r);
+                    holeGrad.addColorStop(0, '#09090b');
+                    holeGrad.addColorStop(0.75, '#1c1917');
+                    holeGrad.addColorStop(1, '#44403c');
+                    ctx.fillStyle = holeGrad;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, h.r, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // 6. 壁掛け時計（窓の右に少し離して配置：INTACT / FALLING / SHATTERED）
+                if (state.clockState === 'INTACT') {
+                    drawClockFace(state.clockX, state.clockY, state.clockR);
+                } else if (state.clockState === 'FALLING') {
+                    ctx.save();
+                    ctx.translate(state.clockX, state.clockFallY);
+                    ctx.rotate(state.clockFallRot);
+                    drawClockFace(0, 0, state.clockR);
+                    ctx.restore();
+                } else if (state.clockState === 'SHATTERED') {
+                    ctx.fillStyle = '#3f3f46';
+                    ctx.beginPath();
+                    ctx.arc(state.clockX, state.clockY, 3, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.save();
+                    ctx.translate(state.clockX, floorY - 5);
+                    ctx.scale(1.22, 0.34);
+                    drawClockFace(0, 0, state.clockR);
+                    ctx.restore();
+
+                    for (let i = 0; i < state.clockShards.length; i++) {
+                        const cs = state.clockShards[i];
+                        ctx.save();
+                        ctx.translate(cs.x, cs.y);
+                        ctx.rotate(cs.rot);
+                        ctx.fillStyle = cs.isFrame ? '#78350f' : 'rgba(224, 242, 254, 0.88)';
+                        ctx.strokeStyle = cs.isFrame ? '#451a03' : '#94a3b8';
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(-cs.size, 0);
+                        ctx.lineTo(0, -cs.size * 0.7);
+                        ctx.lineTo(cs.size, 0.2);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+                }
+
+                // 6.5. 本棚から飛び出して床に散乱した本
+                for (let i = 0; i < state.scatteredBooks.length; i++) {
+                    const bk = state.scatteredBooks[i];
+                    ctx.save();
+                    ctx.translate(bk.x, bk.y);
+                    ctx.rotate(bk.rot);
+                    ctx.fillStyle = bk.color;
+                    ctx.strokeStyle = '#18181b';
+                    ctx.lineWidth = 1.2;
+                    ctx.fillRect(-bk.w * 0.5, -bk.h * 0.5, bk.w, bk.h);
+                    ctx.strokeRect(-bk.w * 0.5, -bk.h * 0.5, bk.w, bk.h);
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.fillRect(-bk.w * 0.5 + 2, -bk.h * 0.5 + 2, 3, bk.h - 4);
+                    ctx.restore();
+                }
+
+                // 7. 学習机の下の男の子の両足（半ズボン・脚・靴下・上履き）
+                const legTopY = hy + 132;
+                const shoeY = floorY - 6;
+
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+                ctx.beginPath();
+                ctx.ellipse(bx - 22, floorY + 2, 18, 5, 0, 0, Math.PI * 2);
+                ctx.ellipse(bx + 22, floorY + 2, 18, 5, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                for (const side of [-1, 1]) {
+                    const lx = bx + side * 21;
+
+                    ctx.fillStyle = '#dca47e';
+                    ctx.strokeStyle = '#9a613e';
+                    ctx.lineWidth = 1.4;
+                    ctx.beginPath();
+                    ctx.roundRect(lx - 8, legTopY + 18, 16, Math.max(24, shoeY - (legTopY + 18) - 14), 5);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#1e293b';
+                    ctx.strokeStyle = '#0f172a';
+                    ctx.lineWidth = 1.6;
+                    ctx.beginPath();
+                    ctx.roundRect(lx - 13, legTopY, 26, 26, [4, 4, 6, 6]);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.strokeStyle = '#cbd5e1';
+                    ctx.lineWidth = 1.2;
+                    ctx.beginPath();
+                    ctx.roundRect(lx - 8.5, shoeY - 22, 17, 18, 3);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#3b82f6';
+                    ctx.fillRect(lx - 8, shoeY - 19, 16, 2);
+                    ctx.fillRect(lx - 8, shoeY - 15, 16, 2);
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.strokeStyle = '#64748b';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.ellipse(lx + side * 3, shoeY, 15, 7.5, side * 0.08, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#ef4444';
+                    ctx.beginPath();
+                    ctx.ellipse(lx + side * 12, shoeY + 1, 5.5, 4.5, side * 0.1, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // 7.5. 正面を向いた宿題中の小学生（困り顔 → 成功時は満面の笑顔 / 失敗時は驚き顔！）
+                ctx.fillStyle = '#78350f';
+                ctx.beginPath();
+                ctx.roundRect(bx - 58, hy + 28, 116, 78, 12);
+                ctx.fill();
+
+                const shirtGrad = ctx.createLinearGradient(bx - 54, hy + 46, bx + 54, hy + 135);
+                if (isGold) {
+                    shirtGrad.addColorStop(0, '#fde047');
+                    shirtGrad.addColorStop(1, '#d97706');
+                } else {
+                    shirtGrad.addColorStop(0, '#60a5fa');
+                    shirtGrad.addColorStop(1, '#1d4ed8');
+                }
+                ctx.fillStyle = shirtGrad;
+                ctx.beginPath();
+                ctx.roundRect(bx - 56, hy + 46, 112, 92, [24, 24, 6, 6]);
+                ctx.fill();
+
+                ctx.fillStyle = '#d9a17c';
+                ctx.fillRect(bx - 14, hy + 36, 28, 18);
+
+                ctx.fillStyle = '#dca47e';
+                ctx.beginPath();
+                ctx.ellipse(bx - 45, hy + 6, 8, 14, -0.1, 0, Math.PI * 2);
+                ctx.ellipse(bx + 45, hy + 6, 8, 14, 0.1, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(bx - 43, hy - 6);
+                ctx.bezierCurveTo(bx - 44, hy - 44, bx + 44, hy - 44, bx + 43, hy - 6);
+                ctx.bezierCurveTo(bx + 42, hy + 26, bx + 22, hy + 42, bx, hy + 42);
+                ctx.bezierCurveTo(bx - 22, hy + 42, bx - 42, hy + 26, bx - 43, hy - 6);
+                ctx.closePath();
+                if (skinPattern) {
+                    ctx.fillStyle = skinPattern;
+                    ctx.fill();
+                }
+                const faceShade = ctx.createRadialGradient(bx - 12, hy - 12, 8, bx, hy + 5, 58);
+                faceShade.addColorStop(0, 'rgba(255,244,232,0.5)');
+                faceShade.addColorStop(0.6, 'rgba(232,180,144,0.18)');
+                faceShade.addColorStop(1, 'rgba(135,76,46,0.45)');
+                ctx.fillStyle = faceShade;
+                ctx.fill();
+                ctx.restore();
+
+                // 髪の毛（5連勝以上 isGold のときは鮮やかな金髪、それ以外は黒髪）
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(bx, hy - 12, 46, Math.PI * 0.96, Math.PI * 2.04);
+                ctx.lineTo(bx + 44, hy - 4);
+                ctx.lineTo(bx + 32, hy - 18);
+                ctx.lineTo(bx + 18, hy - 11);
+                ctx.lineTo(bx + 4, hy - 20);
+                ctx.lineTo(bx - 12, hy - 11);
+                ctx.lineTo(bx - 28, hy - 19);
+                ctx.lineTo(bx - 44, hy - 4);
+                ctx.closePath();
+
+                if (isGold) {
+                    const hairGrad = ctx.createLinearGradient(bx - 30, hy - 58, bx + 34, hy - 4);
+                    hairGrad.addColorStop(0, '#fef08a');
+                    hairGrad.addColorStop(0.45, '#facc15');
+                    hairGrad.addColorStop(0.85, '#eab308');
+                    hairGrad.addColorStop(1, '#ca8a04');
+                    ctx.fillStyle = hairGrad;
+                    ctx.fill();
+                    ctx.lineWidth = 1.6;
+                    ctx.strokeStyle = '#a16207';
+                    ctx.stroke();
+
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+                    ctx.lineWidth = 3.0;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.arc(bx, hy - 24, 34, Math.PI * 1.16, Math.PI * 1.82);
+                    ctx.stroke();
+                } else {
+                    ctx.fillStyle = '#18181b';
+                    ctx.fill();
+
+                    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.arc(bx, hy - 24, 34, Math.PI * 1.18, Math.PI * 1.78);
+                    ctx.stroke();
+                }
+                ctx.restore();
+
+                if (state.boyHappy) {
+                    ctx.strokeStyle = '#18181b';
+                    ctx.lineWidth = 3.0;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(bx - 28, hy - 14);
+                    ctx.quadraticCurveTo(bx - 19, hy - 22, bx - 10, hy - 14);
+                    ctx.moveTo(bx + 28, hy - 14);
+                    ctx.quadraticCurveTo(bx + 19, hy - 22, bx + 10, hy - 14);
+                    ctx.stroke();
+
+                    ctx.strokeStyle = '#18181b';
+                    ctx.lineWidth = 3.6;
+                    for (const side of [-1, 1]) {
+                        const ex = bx + side * 18;
+                        const ey = hy - 1;
+                        ctx.beginPath();
+                        ctx.arc(ex, ey + 2, 8.5, Math.PI * 1.12, Math.PI * 1.88);
+                        ctx.stroke();
+                    }
+
+                    ctx.fillStyle = 'rgba(244, 63, 94, 0.35)';
+                    ctx.beginPath();
+                    ctx.ellipse(bx - 25, hy + 10, 8, 4.5, 0, 0, Math.PI * 2);
+                    ctx.ellipse(bx + 25, hy + 10, 8, 4.5, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.strokeStyle = 'rgba(130, 74, 46, 0.6)';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(bx, hy + 5);
+                    ctx.lineTo(bx - 2, hy + 11);
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#e11d48';
+                    ctx.strokeStyle = '#7f1d1d';
+                    ctx.lineWidth = 2.2;
+                    ctx.beginPath();
+                    ctx.moveTo(bx - 14, hy + 19);
+                    ctx.quadraticCurveTo(bx, hy + 21, bx + 14, hy + 19);
+                    ctx.bezierCurveTo(bx + 14, hy + 34, bx - 14, hy + 34, bx - 14, hy + 19);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.moveTo(bx - 11, hy + 20);
+                    ctx.lineTo(bx + 11, hy + 20);
+                    ctx.lineTo(bx + 9, hy + 24);
+                    ctx.lineTo(bx - 9, hy + 24);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    const sparklePulse = 0.75 + Math.sin(state.time * 10) * 0.25;
+                    ctx.fillStyle = `rgba(253, 224, 71, ${sparklePulse})`;
+                    const spOffsets = [[-54, -22, 7], [56, -26, 8], [-58, 12, 5]];
+                    for (const [ox, oy, sr] of spOffsets) {
+                        const sx = bx + ox;
+                        const sy = hy + oy;
+                        ctx.beginPath();
+                        ctx.moveTo(sx, sy - sr);
+                        ctx.quadraticCurveTo(sx, sy, sx + sr, sy);
+                        ctx.quadraticCurveTo(sx, sy, sx, sy + sr);
+                        ctx.quadraticCurveTo(sx, sy, sx - sr, sy);
+                        ctx.quadraticCurveTo(sx, sy, sx, sy - sr);
+                        ctx.fill();
+                    }
+                } else if (state.boyShocked) {
+                    ctx.strokeStyle = '#18181b';
+                    ctx.lineWidth = 3.0;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(bx - 29, hy - 14);
+                    ctx.quadraticCurveTo(bx - 19, hy - 23, bx - 10, hy - 15);
+                    ctx.moveTo(bx + 29, hy - 14);
+                    ctx.quadraticCurveTo(bx + 19, hy - 23, bx + 10, hy - 15);
+                    ctx.stroke();
+
+                    for (const side of [-1, 1]) {
+                        const ex = bx + side * 18;
+                        const ey = hy - 1;
+                        ctx.fillStyle = '#ffffff';
+                        ctx.beginPath();
+                        ctx.arc(ex, ey, 9.6, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.strokeStyle = '#18181b';
+                        ctx.lineWidth = 1.6;
+                        ctx.stroke();
+
+                        ctx.fillStyle = '#18181b';
+                        ctx.beginPath();
+                        ctx.arc(ex + 1.0, ey, 2.5, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    ctx.strokeStyle = 'rgba(130, 74, 46, 0.6)';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(bx, hy + 6);
+                    ctx.lineTo(bx - 2, hy + 12);
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#7f1d1d';
+                    ctx.strokeStyle = '#18181b';
+                    ctx.lineWidth = 2.0;
+                    ctx.beginPath();
+                    ctx.ellipse(bx, hy + 24, 9.5, 11.5, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    for (const sx of [-36, 36]) {
+                        ctx.fillStyle = '#bae6fd';
+                        ctx.strokeStyle = '#0284c7';
+                        ctx.lineWidth = 1.2;
+                        ctx.beginPath();
+                        ctx.moveTo(bx + sx, hy - 20);
+                        ctx.quadraticCurveTo(bx + sx - 5, hy - 10, bx + sx, hy - 9);
+                        ctx.quadraticCurveTo(bx + sx + 5, hy - 10, bx + sx, hy - 20);
+                        ctx.fill();
+                        ctx.stroke();
+                    }
+                } else {
+                    ctx.strokeStyle = '#18181b';
+                    ctx.lineWidth = 3.2;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(bx - 28, hy - 10);
+                    ctx.lineTo(bx - 11, hy - 16);
+                    ctx.moveTo(bx + 28, hy - 10);
+                    ctx.lineTo(bx + 11, hy - 16);
+                    ctx.stroke();
+
+                    for (const side of [-1, 1]) {
+                        const ex = bx + side * 18;
+                        const ey = hy - 1;
+                        ctx.fillStyle = '#ffffff';
+                        ctx.beginPath();
+                        ctx.ellipse(ex, ey, 8.5, 6.8, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.strokeStyle = '#27272a';
+                        ctx.lineWidth = 1.4;
+                        ctx.stroke();
+
+                        ctx.fillStyle = '#18181b';
+                        ctx.beginPath();
+                        ctx.arc(ex + 2.5, ey - 1.5, 3.8, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.fillStyle = '#ffffff';
+                        ctx.beginPath();
+                        ctx.arc(ex + 1.4, ey - 2.6, 1.3, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    ctx.strokeStyle = 'rgba(130, 74, 46, 0.6)';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(bx, hy + 6);
+                    ctx.lineTo(bx - 2, hy + 13);
+                    ctx.stroke();
+
+                    ctx.strokeStyle = '#7c2d12';
+                    ctx.lineWidth = 2.6;
+                    ctx.beginPath();
+                    ctx.moveTo(bx - 11, hy + 25);
+                    ctx.quadraticCurveTo(bx - 4, hy + 21, bx, hy + 25);
+                    ctx.quadraticCurveTo(bx + 5, hy + 28, bx + 11, hy + 23);
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#bae6fd';
+                    ctx.strokeStyle = '#0284c7';
+                    ctx.lineWidth = 1.2;
+                    ctx.beginPath();
+                    ctx.moveTo(bx - 36, hy - 18);
+                    ctx.quadraticCurveTo(bx - 41, hy - 9, bx - 36, hy - 8);
+                    ctx.quadraticCurveTo(bx - 31, hy - 9, bx - 36, hy - 18);
+                    ctx.fill();
+                    ctx.stroke();
+                }
+
+                // 8. 学習机の天板＆ノート
+                const deskY = hy + 118;
+                const deskGrad = ctx.createLinearGradient(0, deskY, 0, deskY + 18);
+                deskGrad.addColorStop(0, '#b45309');
+                deskGrad.addColorStop(1, '#78350f');
+                ctx.fillStyle = deskGrad;
+                ctx.beginPath();
+                ctx.roundRect(bx - 145, deskY, 290, 18, 4);
+                ctx.fill();
+
+                ctx.fillStyle = '#5c2808';
+                ctx.fillRect(bx - 132, deskY + 18, 16, floorY - (deskY + 18));
+                ctx.fillRect(bx + 116, deskY + 18, 16, floorY - (deskY + 18));
+
+                ctx.fillStyle = '#ffffff';
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(bx - 64, deskY + 2);
+                ctx.lineTo(bx + 24, deskY + 2);
+                ctx.lineTo(bx + 32, deskY + 14);
+                ctx.lineTo(bx - 72, deskY + 14);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                if (state.boyHappy) {
+                    const pumpY = Math.sin(state.time * 12) * 3.5;
+                    ctx.strokeStyle = isGold ? '#f59e0b' : '#3b82f6';
+                    ctx.lineWidth = 20;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(bx - 52, hy + 64);
+                    ctx.lineTo(bx - 78, hy + 22 + pumpY);
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#e6b492';
+                    ctx.strokeStyle = '#9a613e';
+                    ctx.lineWidth = 1.6;
+                    ctx.beginPath();
+                    ctx.arc(bx - 80, hy + 16 + pumpY, 12, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                } else {
+                    ctx.fillStyle = '#e6b492';
+                    ctx.beginPath();
+                    ctx.ellipse(bx - 58, deskY + 10, 14, 9, 0.2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // 9. 斜め右上に掲げた鉛筆
+                const penPos = getPencilTipPosition(state.pencilAngle);
+                if (!state.pencilBroken) {
+                    if (state.pencilSharpened) {
+                        const sharpTipX = penPos.tipX + Math.sin(penPos.ang) * 10;
+                        const sharpTipY = penPos.tipY - Math.cos(penPos.ang) * 10;
+                        const animP = state.pencilSharpenAnim;
+                        const haloR = (54 + Math.sin(state.time * 9) * 8) * Math.min(1, animP * 1.4);
+
+                        ctx.save();
+                        ctx.translate(sharpTipX, sharpTipY);
+
+                        const haloGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, haloR * 1.45);
+                        haloGrad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+                        haloGrad.addColorStop(0.28, 'rgba(253, 224, 71, 0.72)');
+                        haloGrad.addColorStop(0.65, 'rgba(245, 158, 11, 0.28)');
+                        haloGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+                        ctx.fillStyle = haloGrad;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, haloR * 1.45, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.rotate(state.time * 1.3);
+                        for (let r = 0; r < 12; r++) {
+                            const ra = (r / 12) * Math.PI * 2;
+                            const beamLen = haloR * (r % 2 === 0 ? 1.35 : 0.92);
+                            ctx.fillStyle = r % 2 === 0 ? 'rgba(254, 249, 195, 0.68)' : 'rgba(253, 224, 71, 0.48)';
+                            ctx.beginPath();
+                            ctx.moveTo(0, 0);
+                            ctx.lineTo(Math.cos(ra - 0.08) * beamLen, Math.sin(ra - 0.08) * beamLen);
+                            ctx.lineTo(Math.cos(ra + 0.08) * beamLen, Math.sin(ra + 0.08) * beamLen);
+                            ctx.closePath();
+                            ctx.fill();
+                        }
+
+                        ctx.rotate(-state.time * 1.3);
+                        const starScale = 0.85 + Math.sin(state.time * 14) * 0.25;
+                        ctx.fillStyle = '#ffffff';
+                        ctx.beginPath();
+                        ctx.moveTo(0, -24 * starScale);
+                        ctx.quadraticCurveTo(0, 0, 24 * starScale, 0);
+                        ctx.quadraticCurveTo(0, 0, 0, 24 * starScale);
+                        ctx.quadraticCurveTo(0, 0, -24 * starScale, 0);
+                        ctx.quadraticCurveTo(0, 0, 0, -24 * starScale);
+                        ctx.fill();
+
+                        ctx.restore();
+                    }
+
+                    drawPencilSegment(
+                        penPos.bx,
+                        penPos.by,
+                        penPos.tipX,
+                        penPos.tipY,
+                        state.pencilSharpened ? 'SHARPENED' : 'BROKEN'
+                    );
+                } else {
+                    const snapRatio = 0.62;
+                    const sx = penPos.bx + (penPos.tipX - penPos.bx) * snapRatio;
+                    const sy = penPos.by + (penPos.tipY - penPos.by) * snapRatio;
+                    drawPencilSegment(penPos.bx, penPos.by, sx, sy, false);
+
+                    if (state.pencilTopShard) {
+                        const sh = state.pencilTopShard;
+                        const shardLen = CFG.pencilLen * (1 - snapRatio);
+                        const ex = sh.x + Math.sin(sh.ang) * shardLen;
+                        const ey = sh.y - Math.cos(sh.ang) * shardLen;
+                        drawPencilSegment(sh.x, sh.y, ex, ey, 'BROKEN');
+                    }
+                }
+
+                // 鉛筆を握る男の子の右手
+                const gripX = penPos.bx + Math.sin(penPos.ang) * 44;
+                const gripY = penPos.by - Math.cos(penPos.ang) * 44;
+
+                ctx.strokeStyle = isGold ? '#f59e0b' : '#3b82f6';
+                ctx.lineWidth = 22;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(bx + 50, hy + 68);
+                ctx.lineTo(gripX - 6, gripY + 8);
+                ctx.stroke();
+
+                ctx.fillStyle = '#e6b492';
+                ctx.strokeStyle = '#9a613e';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.arc(gripX, gripY, 13.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // 木くず・削りカス
+                for (let i = 0; i < state.shavings.length; i++) {
+                    const sv = state.shavings[i];
+                    ctx.save();
+                    ctx.translate(sv.x, sv.y);
+                    ctx.rotate(sv.rot);
+                    ctx.fillStyle = `rgba(245, 194, 132, ${sv.alpha})`;
+                    ctx.beginPath();
+                    ctx.moveTo(-sv.size, 0);
+                    ctx.lineTo(sv.size, -sv.size * 0.55);
+                    ctx.lineTo(sv.size * 0.4, sv.size * 0.65);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // 10. 母親のタイミング弾丸キャッチ（左手＝画面右側）＆筋肉質な剛腕パンチ（右手＝画面左側）
+                const isFlightIntercept = (state.phase === 'FLIGHT' && state.bullet && state.bullet.willIntercept && state.bullet.t >= 0.72);
+                if (state.motherState || isFlightIntercept) {
+                    const ms = state.motherState || {
+                        t: 0,
+                        mode: 'FLIGHT_IN',
+                        catchX: state.bullet.x,
+                        catchY: state.bullet.y,
+                        motherX: state.bullet.x + 165,
+                        motherY: state.floorY - 95
+                    };
+                    let mx = ms.motherX;
+                    let my = ms.motherY;
+                    let mScale = 1.45;
+                    let bulletX = ms.catchX;
+                    let bulletY = ms.catchY;
+                    let pinchHandX = ms.catchX;
+                    let pinchHandY = ms.catchY;
+                    let punchHandX = mx - 135;
+                    let punchHandY = my + 120;
+                    let punchScale = 0.72;
+                    let hasCaught = true;
+
+                    if (ms.mode === 'FLIGHT_IN') {
+                        hasCaught = false;
+                        const p = Math.min(1, (state.bullet.t - 0.72) / 0.28);
+                        const ease = 1 - Math.pow(1 - p, 2);
+                        const startMx = state.width + 190;
+                        const targetMx = ms.catchX + 165;
+                        mx = startMx + (targetMx - startMx) * ease;
+                        my = state.floorY - 95;
+                        pinchHandX = (mx + 65) + (ms.catchX - (mx + 65)) * ease;
+                        pinchHandY = (my + 20) + (ms.catchY - (my + 20)) * ease;
+                        punchHandX = mx - 92;
+                        punchHandY = my + 115;
+                        punchScale = 0.75;
+                    } else if (ms.mode === 'CATCH') {
+                        const recoil = Math.sin(Math.min(1, ms.t / 0.22) * Math.PI) * 14;
+                        mx = ms.catchX + 165 + recoil;
+                        my = state.floorY - 95;
+                        pinchHandX = ms.catchX + recoil * 0.45;
+                        pinchHandY = ms.catchY;
+                        bulletX = pinchHandX;
+                        bulletY = pinchHandY;
+                        punchHandX = mx - 92;
+                        punchHandY = my + 115;
+                        punchScale = 0.75;
+                    } else if (ms.mode === 'INSPECT') {
+                        const p = Math.min(1, (ms.t - 0.72) / 0.8);
+                        const ease = p * p * (3 - 2 * p);
+                        mx = (ms.catchX + 165) + (state.width * 0.5 - (ms.catchX + 165)) * ease;
+                        my = (state.floorY - 95) + ((state.height * 0.52) - (state.floorY - 95)) * ease;
+                        mScale = 1.45 + ease * 0.25;
+                        pinchHandX = ms.catchX + ((mx + 74) - ms.catchX) * ease;
+                        pinchHandY = ms.catchY + ((my + 18) - ms.catchY) * ease;
+                        bulletX = pinchHandX;
+                        bulletY = pinchHandY;
+                        punchHandX = mx - 112;
+                        punchHandY = my + 95 - ease * 35;
+                        punchScale = 0.85;
+                    } else if (ms.mode === 'CHARGE') {
+                        const p = Math.min(1, (ms.t - 1.52) / 0.7);
+                        const ease = p * p;
+                        mx = state.width * 0.5;
+                        my = state.height * 0.52 + ease * 24;
+                        mScale = 1.7 + ease * 0.65;
+                        pinchHandX = mx + 92 * (mScale / 1.45);
+                        pinchHandY = my + 24 * (mScale / 1.45);
+                        bulletX = pinchHandX;
+                        bulletY = pinchHandY;
+                        punchHandX = (mx - 125) + (state.width * 0.45 - (mx - 125)) * ease;
+                        punchHandY = (my - 140) - ease * 55;
+                        punchScale = 1.15 + ease * 1.1;
+                    } else if (ms.mode === 'DEAD') {
+                        const p = Math.min(1, (ms.t - 2.22) / 0.22);
+                        const ease = 1 - Math.pow(1 - p, 3);
+                        mx = state.width * 0.5;
+                        my = state.height * 0.55;
+                        mScale = 2.35;
+                        pinchHandX = mx + 135;
+                        pinchHandY = my + 45;
+                        bulletX = pinchHandX;
+                        bulletY = pinchHandY;
+                        punchHandX = state.width * 0.48;
+                        punchHandY = (my - 195) + (state.height * 0.48 - (my - 195)) * ease;
+                        punchScale = 2.25 + ease * 1.25;
+                    }
+
+                    ctx.save();
+                    ctx.translate(mx, my);
+                    ctx.scale(mScale, mScale);
+
+                    ctx.fillStyle = '#9d174d';
+                    ctx.beginPath();
+                    ctx.moveTo(-64, 52);
+                    ctx.quadraticCurveTo(-78, 56, -84, 118);
+                    ctx.lineTo(-56, 124);
+                    ctx.lineTo(-48, 86);
+                    ctx.lineTo(-56, 250);
+                    ctx.lineTo(56, 250);
+                    ctx.lineTo(48, 86);
+                    ctx.lineTo(56, 124);
+                    ctx.lineTo(84, 118);
+                    ctx.quadraticCurveTo(78, 56, 64, 52);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.fillStyle = '#d9a17c';
+                    ctx.beginPath();
+                    ctx.moveTo(-16, 36);
+                    ctx.lineTo(16, 36);
+                    ctx.lineTo(22, 62);
+                    ctx.lineTo(-22, 62);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    const apronGrad = ctx.createLinearGradient(-44, 65, 44, 240);
+                    apronGrad.addColorStop(0, '#ffffff');
+                    apronGrad.addColorStop(0.65, '#f8fafc');
+                    apronGrad.addColorStop(1, '#e2e8f0');
+                    ctx.fillStyle = apronGrad;
+                    ctx.beginPath();
+                    ctx.moveTo(-36, 62);
+                    ctx.lineTo(36, 62);
+                    ctx.lineTo(46, 132);
+                    ctx.lineTo(52, 242);
+                    ctx.lineTo(-52, 242);
+                    ctx.lineTo(-46, 132);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.fillRect(-34, 50, 9, 16);
+                    ctx.fillRect(25, 50, 9, 16);
+
+                    ctx.fillStyle = '#09090b';
+                    ctx.font = '900 44px "Noto Serif JP", serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('母', 0, 160);
+
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.moveTo(-45, -8);
+                    ctx.bezierCurveTo(-46, -48, 46, -48, 45, -8);
+                    ctx.bezierCurveTo(44, 28, 22, 46, 0, 46);
+                    ctx.bezierCurveTo(-22, 46, -44, 28, -45, -8);
+                    ctx.closePath();
+                    if (skinPattern) {
+                        ctx.fillStyle = skinPattern;
+                        ctx.fill();
+                    }
+                    const mFaceGrad = ctx.createRadialGradient(-12, -14, 6, 0, 4, 62);
+                    mFaceGrad.addColorStop(0, 'rgba(255,235,220,0.45)');
+                    mFaceGrad.addColorStop(0.65, 'rgba(220,160,130,0.25)');
+                    mFaceGrad.addColorStop(1, 'rgba(120,40,30,0.58)');
+                    ctx.fillStyle = mFaceGrad;
+                    ctx.fill();
+                    ctx.restore();
+
+                    ctx.fillStyle = '#18181b';
+                    ctx.beginPath();
+                    ctx.arc(0, -54, 22, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(0, -14, 48, Math.PI * 0.98, Math.PI * 2.02);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.strokeStyle = '#dc2626';
+                    ctx.lineWidth = 2.6;
+                    ctx.beginPath();
+                    ctx.moveTo(22, -30); ctx.lineTo(26, -24); ctx.lineTo(32, -26);
+                    ctx.moveTo(31, -33); ctx.lineTo(28, -28); ctx.lineTo(34, -22);
+                    ctx.stroke();
+
+                    ctx.strokeStyle = '#09090b';
+                    ctx.lineWidth = 5.0;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(-36, -24); ctx.lineTo(-10, -10);
+                    ctx.moveTo(36, -24); ctx.lineTo(10, -10);
+                    ctx.stroke();
+
+                    for (const s of [-1, 1]) {
+                        ctx.fillStyle = '#ffffff';
+                        ctx.beginPath();
+                        ctx.ellipse(s * 20, -2, 10, 7.5, s * 0.12, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.fillStyle = '#09090b';
+                        ctx.beginPath();
+                        ctx.arc(s * 20, -2, 3.6, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    ctx.fillStyle = '#7f1d1d';
+                    ctx.strokeStyle = '#450a0a';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(-18, 28);
+                    ctx.quadraticCurveTo(0, 16, 18, 28);
+                    ctx.quadraticCurveTo(0, 36, -18, 28);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.restore();
+
+                    // 左腕・左手（正面から見て右側：mx + 58 * mScale）：筋肉質な腕で弾丸をガシッとキャッチ
+                    const shoulderLeftX = mx + 58 * mScale;
+                    const shoulderLeftY = my + 66 * mScale;
+                    const elbowLeftX = (shoulderLeftX + pinchHandX) * 0.5 + 24 * mScale;
+                    const elbowLeftY = Math.max(shoulderLeftY, pinchHandY) + 32 * mScale;
+
+                    ctx.fillStyle = '#dfa078';
+                    ctx.strokeStyle = '#5c2d1e';
+                    ctx.lineWidth = 2.6;
+                    ctx.beginPath();
+                    ctx.arc(shoulderLeftX, shoulderLeftY, 23 * mScale, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    drawMuscularLimb(
+                        shoulderLeftX, shoulderLeftY,
+                        elbowLeftX, elbowLeftY,
+                        22 * mScale, 25 * mScale, 17 * mScale, -1
+                    );
+                    drawMuscularLimb(
+                        elbowLeftX, elbowLeftY,
+                        pinchHandX, pinchHandY,
+                        18 * mScale, 20 * mScale, 11 * mScale, -1
+                    );
+
+                    ctx.save();
+                    ctx.translate(pinchHandX, pinchHandY);
+                    ctx.scale(mScale, mScale);
+                    ctx.fillStyle = '#e6b492';
+                    ctx.strokeStyle = '#5c2d1e';
+                    ctx.lineWidth = 1.8;
+                    ctx.beginPath();
+                    ctx.arc(-8, 6, 13.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.roundRect(-4, -10, 18, 7.5, 3.5);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.roundRect(-4, 3, 16, 7.5, 3.5);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.restore();
+
+                    if (hasCaught) {
+                        ctx.save();
+                        ctx.translate(bulletX, bulletY);
+                        ctx.scale(mScale, mScale);
+                        ctx.fillStyle = '#f59e0b';
+                        ctx.strokeStyle = '#fef08a';
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath();
+                        ctx.ellipse(6, 0, 7.5, 4.2, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+
+                    // 右腕・右手（正面から見て左側：mx - 58 * mScale）：三角筋〜上腕二頭筋〜太い前腕の筋肉質剛腕パンチ
+                    const shoulderRightX = mx - 58 * mScale;
+                    const shoulderRightY = my + 66 * mScale;
+                    const wristRightX = punchHandX;
+                    const wristRightY = punchHandY + 26 * punchScale;
+                    const elbowRightX = (shoulderRightX + wristRightX) * 0.5 - 36 * Math.max(mScale * 0.85, punchScale * 0.72);
+                    const elbowRightY = (shoulderRightY + wristRightY) * 0.5 + 18 * Math.max(mScale * 0.85, punchScale * 0.72);
+
+                    const upperR = 25 * mScale;
+                    const elbowR = 21 * Math.max(mScale * 0.92, punchScale * 0.78);
+                    const wristR = 27 * Math.min(1.65, punchScale);
+
+                    ctx.fillStyle = '#dfa078';
+                    ctx.strokeStyle = '#5c2d1e';
+                    ctx.lineWidth = 2.8;
+                    ctx.beginPath();
+                    ctx.arc(shoulderRightX, shoulderRightY, upperR * 1.1, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    drawMuscularLimb(
+                        shoulderRightX, shoulderRightY,
+                        elbowRightX, elbowRightY,
+                        upperR, upperR * 1.24, elbowR, 1
+                    );
+
+                    drawMuscularLimb(
+                        elbowRightX, elbowRightY,
+                        wristRightX, wristRightY,
+                        elbowR * 1.08, Math.max(elbowR, wristR) * 1.2, wristR, 1
+                    );
+
+                    drawRealisticRightFist(punchHandX, punchHandY, punchScale);
                 }
             }
 
@@ -1604,28 +4539,37 @@
                     ctx.fill();
                 }
 
-                if ((state.phase === 'AFTERMATH' || state.phase === 'RESULT') && state.bullet) {
+                // STAGE 2 で母親介入・時計破壊・横ズレがクリア範囲外だった場合はノギス非表示
+                const horizOutOfRange = (
+                    state.stage === 2 &&
+                    state.lastOutcome &&
+                    state.lastOutcome.horizOk === false
+                );
+                const hideCaliper = (
+                    state.stage === 2 &&
+                    (state.motherState || state.clockState !== 'INTACT' || horizOutOfRange)
+                );
+                if ((state.phase === 'AFTERMATH' || state.phase === 'RESULT') && state.bullet && !hideCaliper) {
                     const b = state.bullet;
-                    const ok = (b.mm >= 4.5 && b.mm <= 5.5);
+                    const ok = state.lastOutcome && state.lastOutcome.isClear;
                     const col = ok ? '#22c55e' : '#ef4444';
-                    const refX = (typeof b.tipX === 'number') ? b.tipX : state.headX;
+                    const refX = (typeof b.tipX === 'number') ? b.tipX : (state.stage === 1 ? state.headX : state.pencilBaseX);
                     const refY = b.tipY;
                     const hitY = b.y;
-                    const gx = state.headX + 74;
+                    const anchorCenterX = state.stage === 1 ? state.headX : refX;
+                    const gx = anchorCenterX + 74;
                     const topY = Math.min(refY, hitY);
                     const botY = Math.max(refY, hitY);
 
                     ctx.save();
-                    // 発射瞬間の実際の毛先（refX, refY）から伸びる0mm基準点線
                     ctx.strokeStyle = 'rgba(255,255,255,0.85)';
                     ctx.setLineDash([4, 4]);
                     ctx.lineWidth = 1.5;
                     ctx.beginPath();
-                    ctx.moveTo(Math.min(refX - 24, state.headX - 30), refY);
+                    ctx.moveTo(Math.min(refX - 24, anchorCenterX - 30), refY);
                     ctx.lineTo(gx + 10, refY);
                     ctx.stroke();
 
-                    // 毛先先端の基準ドット
                     ctx.fillStyle = '#ffffff';
                     ctx.beginPath();
                     ctx.arc(refX, refY, 3.0, 0, Math.PI * 2);
@@ -1697,7 +4641,7 @@
             }
 
             function drawScopeAndNightVision() {
-                if (state.nightVision) {
+                if (state.stage === 1 && state.nightVision) {
                     ctx.save();
                     ctx.fillStyle = 'rgba(6, 78, 59, 0.36)';
                     ctx.fillRect(0, 0, state.width, state.height);
@@ -1724,9 +4668,11 @@
                 const sy = state.scopeY + state.swayY;
                 const rad = Math.min(state.width, state.height) * 0.36;
                 const isGold = state.goldUnlocked;
+                const isNV = (state.stage === 1 && state.nightVision);
+                const isPatrolDanger = (state.stage === 2 && state.patrolActive && state.patrolState === 'WATCHING');
 
                 ctx.save();
-                ctx.fillStyle = state.nightVision ? 'rgba(1, 10, 5, 0.94)' : 'rgba(8, 7, 6, 0.86)';
+                ctx.fillStyle = isNV ? 'rgba(1, 10, 5, 0.94)' : 'rgba(8, 7, 6, 0.86)';
                 ctx.beginPath();
                 ctx.rect(0, 0, state.width, state.height);
                 ctx.arc(sx, sy, rad, 0, Math.PI * 2, true);
@@ -1753,19 +4699,23 @@
 
                     ctx.fillStyle = '#facc15';
                     ctx.font = 'bold 11px "Courier Prime", monospace';
-                    ctx.fillText('▲ なびく毛先に合わせる (5.0mm)', sx - 90, guideY + 14);
+                    ctx.fillText(
+                        state.stage === 1 ? '▲ なびく毛先に合わせる (5.0mm)' : '▲ 鉛筆の先端に合わせる (5.0mm)',
+                        sx - 92,
+                        guideY + 14
+                    );
                     ctx.restore();
                 }
 
-                ctx.strokeStyle = state.nightVision
+                ctx.strokeStyle = isNV
                     ? '#10b981'
-                    : (isGold ? '#eab308' : (state.fActive ? '#0284c7' : '#27272a'));
+                    : (isPatrolDanger ? '#ef4444' : (isGold ? '#eab308' : (state.fActive ? '#0284c7' : '#27272a')));
                 ctx.lineWidth = isGold ? 11 : 9;
                 ctx.beginPath();
                 ctx.arc(sx, sy, rad, 0, Math.PI * 2);
                 ctx.stroke();
 
-                if (isGold && !state.nightVision) {
+                if (isGold && !isNV) {
                     ctx.strokeStyle = '#fef08a';
                     ctx.lineWidth = 1.6;
                     ctx.beginPath();
@@ -1773,7 +4723,7 @@
                     ctx.stroke();
                 }
 
-                ctx.strokeStyle = state.nightVision
+                ctx.strokeStyle = isNV
                     ? 'rgba(52, 211, 153, 0.8)'
                     : (isGold ? 'rgba(253, 224, 71, 0.85)' : 'rgba(20, 20, 20, 0.75)');
                 ctx.lineWidth = 1.2;
@@ -1784,7 +4734,7 @@
                 ctx.lineTo(sx, sy + rad);
                 ctx.stroke();
 
-                const dotCol = state.nightVision ? '#34d399' : (isGold ? '#fde047' : '#ef4444');
+                const dotCol = isNV ? '#34d399' : (isGold ? '#fde047' : '#ef4444');
                 ctx.fillStyle = dotCol;
                 ctx.shadowColor = dotCol;
                 ctx.shadowBlur = 10;
@@ -1795,6 +4745,11 @@
             }
 
             function render() {
+                if (state.phase === 'TITLE') {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    return;
+                }
+
                 ctx.save();
                 ctx.scale(state.dpr, state.dpr);
 
@@ -1805,15 +4760,31 @@
 
                 ctx.translate(fx + shX, fy + shY);
                 ctx.scale(state.zoom, state.zoom);
-                ctx.translate(-fx, -fy);
+                ctx.translate(-fx - state.camPanX, -fy - state.camPanY);
 
-                drawCharacter();
+                if (state.stage === 1) {
+                    drawCharacter();
+                } else {
+                    drawHomeworkScene();
+                }
                 drawEffectsAndCaliper();
                 ctx.restore();
 
                 ctx.save();
                 ctx.scale(state.dpr, state.dpr);
                 drawScopeAndNightVision();
+
+                if (state.stage === 2 && state.motherState && state.motherState.mode === 'DEAD') {
+                    const redGrad = ctx.createRadialGradient(
+                        state.width * 0.5, state.height * 0.5, Math.min(state.width, state.height) * 0.08,
+                        state.width * 0.5, state.height * 0.5, Math.max(state.width, state.height) * 0.72
+                    );
+                    redGrad.addColorStop(0, 'rgba(135, 0, 0, 0.78)');
+                    redGrad.addColorStop(0.6, 'rgba(65, 0, 0, 0.92)');
+                    redGrad.addColorStop(1, 'rgba(10, 0, 0, 0.98)');
+                    ctx.fillStyle = redGrad;
+                    ctx.fillRect(0, 0, state.width, state.height);
+                }
 
                 if (state.flash > 0) {
                     ctx.fillStyle = `rgba(255, 250, 230, ${state.flash})`;
@@ -1833,10 +4804,28 @@
             }
 
             // ==========================================
-            // イベントリスナー（トラックパッド相対移動 + PCマウス/キーボード完全対応）
+            // イベントリスナー
             // ==========================================
-            titleScreen.addEventListener('click', () => {
+            stage1Btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                state.stage = 1;
                 startRound(false);
+            });
+
+            stage2Btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                state.stage = 2;
+                startRound(false);
+            });
+
+            hudTitleBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                returnToTitle();
+            });
+
+            resTitleBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                returnToTitle();
             });
 
             missionCard.addEventListener('click', (e) => {
@@ -1846,19 +4835,25 @@
 
             hudModeBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
+                if (state.stage !== 1) return;
                 state.nightVision = !state.nightVision;
                 syncModeUI();
-                if (state.phase === 'AIM') startRound(true);
-            });
-
-            bgmBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                state.bgmOn = !state.bgmOn;
-                bgmBtn.textContent = state.bgmOn ? '🔊 BGM: ON' : '🔇 BGM: OFF';
-                if (state.bgmOn) {
-                    if (state.phase === 'AIM' || state.phase === 'ZOOM') startBGM();
-                } else {
-                    stopBGM();
+                if (state.phase === 'AIM') {
+                    if (state.nightVision) {
+                        state.fActive = false;
+                        fModeBtn.disabled = true;
+                        fModeBtn.classList.remove('is-active');
+                        fModeBtn.textContent = '🔒 F-MODE 封印';
+                        fModeStatusLabel.textContent = 'NV MODE: LOCKED';
+                        fModeTimeLabel.textContent = 'OFF';
+                        fModeGaugeBar.style.width = '0%';
+                    } else if (!state.fUsed) {
+                        fModeBtn.disabled = false;
+                        fModeBtn.textContent = '🔥 F-MODE';
+                        fModeStatusLabel.textContent = 'F-MODE (3.0s)';
+                        fModeTimeLabel.textContent = '3.0s';
+                        fModeGaugeBar.style.width = '100%';
+                    }
                 }
             });
 
@@ -1885,22 +4880,27 @@
             downloadShareImgBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 if (triggerDownloadImage()) {
-                    shareStatusMsg.textContent = '✓ 結果画像をダウンロードしました！';
-                } else {
-                    shareStatusMsg.textContent = '画像を長押しして保存してください';
+                    shareStatusMsg.textContent = '✓ 結果画像を保存しました！';
                 }
             });
 
-            copyShareTextBtn.addEventListener('click', (e) => {
+            copyShareTextBtn.addEventListener('click', async (e) => {
                 e.stopPropagation();
                 const text = cachedShareText || buildShareText();
-                const ta = document.createElement('textarea');
-                ta.value = text;
-                document.body.appendChild(ta);
-                ta.select();
-                document.execCommand('copy');
-                document.body.removeChild(ta);
-                shareStatusMsg.textContent = '✓ 投稿テキストをクリップボードにコピーしました！';
+                try {
+                    await navigator.clipboard.writeText(text);
+                    shareStatusMsg.textContent = '✓ 投稿テキストをコピーしました！';
+                } catch (err) {
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    document.body.appendChild(ta);
+                    ta.select();
+                    try {
+                        document.execCommand('copy');
+                        shareStatusMsg.textContent = '✓ 投稿テキストをコピーしました！';
+                    } catch (e2) {}
+                    document.body.removeChild(ta);
+                }
             });
 
             closeShareModalBtn.addEventListener('click', (e) => {
@@ -1908,11 +4908,20 @@
                 shareModal.classList.add('hidden');
             });
 
-            // 1. スマホ向けタッチ操作（トラックパッド式：触れた瞬間にワープせず相対移動）
+            bgmBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                state.bgmOn = !state.bgmOn;
+                bgmBtn.textContent = state.bgmOn ? '🔊 BGM: ON' : '🔇 BGM: OFF';
+                if (state.bgmOn && state.phase !== 'TITLE') {
+                    startBGM();
+                } else {
+                    stopBGM();
+                }
+            });
+
+            // スマホ・タブレット：相対ドラッグでスコープ操作
             canvas.addEventListener('touchstart', (e) => {
-                if (state.phase !== 'AIM') return;
-                if (e.cancelable) e.preventDefault();
-                if (state.touchId === null && e.changedTouches.length > 0) {
+                if (state.phase === 'AIM' && e.changedTouches.length > 0 && state.touchId === null) {
                     const t = e.changedTouches[0];
                     state.touchId = t.identifier;
                     state.touchAnchorX = t.clientX;
@@ -1920,143 +4929,121 @@
                     state.touchScopeBaseX = state.targetScreenX;
                     state.touchScopeBaseY = state.targetScreenY;
                 }
-            }, { passive: false });
+            }, { passive: true });
 
             canvas.addEventListener('touchmove', (e) => {
-                if (state.phase !== 'AIM') return;
-                if (e.cancelable) e.preventDefault();
-                for (let i = 0; i < e.changedTouches.length; i++) {
-                    const t = e.changedTouches[i];
-                    if (t.identifier === state.touchId) {
-                        const dx = (t.clientX - state.touchAnchorX) * CFG.dragSensitivity;
-                        const dy = (t.clientY - state.touchAnchorY) * CFG.dragSensitivity;
-                        state.targetScreenX = state.touchScopeBaseX + dx;
-                        state.targetScreenY = state.touchScopeBaseY + dy;
-                        clampTargetScope();
-                        break;
+                if (state.phase === 'AIM') {
+                    e.preventDefault();
+                    for (let i = 0; i < e.changedTouches.length; i++) {
+                        const t = e.changedTouches[i];
+                        if (t.identifier === state.touchId) {
+                            const dx = (t.clientX - state.touchAnchorX) * CFG.dragSensitivity;
+                            const dy = (t.clientY - state.touchAnchorY) * CFG.dragSensitivity;
+                            state.targetScreenX = state.touchScopeBaseX + dx;
+                            state.targetScreenY = state.touchScopeBaseY + dy;
+                            clampTargetScope();
+                            break;
+                        }
                     }
                 }
             }, { passive: false });
 
-            window.addEventListener('touchend', (e) => {
+            canvas.addEventListener('touchend', (e) => {
                 for (let i = 0; i < e.changedTouches.length; i++) {
                     if (e.changedTouches[i].identifier === state.touchId) {
                         state.touchId = null;
                         break;
                     }
                 }
+            }, { passive: true });
+
+            canvas.addEventListener('touchcancel', () => {
+                state.touchId = null;
+            }, { passive: true });
+
+            // PCマウス操作：カーソル移動で照準・ドラッグで精密調整・左クリック離して射撃
+            canvas.addEventListener('mousedown', (e) => {
+                if (e.button !== 0 || state.phase !== 'AIM') return;
+                state.mouseDownOnCanvas = true;
+                state.mouseMovedWhileDown = false;
+                state.mouseAnchorX = e.clientX;
+                state.mouseAnchorY = e.clientY;
+                state.mouseScopeBaseX = state.targetScreenX;
+                state.mouseScopeBaseY = state.targetScreenY;
             });
 
-            window.addEventListener('touchcancel', (e) => {
-                for (let i = 0; i < e.changedTouches.length; i++) {
-                    if (e.changedTouches[i].identifier === state.touchId) {
-                        state.touchId = null;
-                        break;
-                    }
-                }
-            });
-
-            // 2. PC向けマウス操作（相対移動ドラッグ＆ホバー移動 + 左クリック長押し息止め→離して射撃）
-            canvas.addEventListener('mousemove', (e) => {
-                if (!isPCEnvironment) {
-                    isPCEnvironment = true;
-                    updatePcHintVisibility();
-                }
+            window.addEventListener('mousemove', (e) => {
                 if (state.phase !== 'AIM') return;
-
                 if (state.mouseDownOnCanvas) {
-                    const dx = (e.clientX - state.mouseAnchorX) * CFG.dragSensitivity;
-                    const dy = (e.clientY - state.mouseAnchorY) * CFG.dragSensitivity;
-                    if (Math.hypot(dx, dy) > 2) {
+                    const rawDx = e.clientX - state.mouseAnchorX;
+                    const rawDy = e.clientY - state.mouseAnchorY;
+                    if (Math.hypot(rawDx, rawDy) > 4) {
                         state.mouseMovedWhileDown = true;
                     }
-                    state.targetScreenX = state.mouseScopeBaseX + dx;
-                    state.targetScreenY = state.mouseScopeBaseY + dy;
-                    clampTargetScope();
+                    state.targetScreenX = state.mouseScopeBaseX + rawDx * 0.48;
+                    state.targetScreenY = state.mouseScopeBaseY + rawDy * 0.48;
                 } else {
-                    if (state.lastHoverMouseX !== null && state.lastHoverMouseY !== null) {
-                        const dx = (e.clientX - state.lastHoverMouseX) * CFG.dragSensitivity;
-                        const dy = (e.clientY - state.lastHoverMouseY) * CFG.dragSensitivity;
-                        state.targetScreenX += dx;
-                        state.targetScreenY += dy;
-                        clampTargetScope();
+                    if (state.lastHoverMouseX === null) {
+                        state.lastHoverMouseX = e.clientX;
+                        state.lastHoverMouseY = e.clientY;
                     }
+                    const dx = (e.clientX - state.lastHoverMouseX) * 0.92;
+                    const dy = (e.clientY - state.lastHoverMouseY) * 0.92;
+                    state.targetScreenX += dx;
+                    state.targetScreenY += dy;
                     state.lastHoverMouseX = e.clientX;
                     state.lastHoverMouseY = e.clientY;
                 }
-            });
-
-            canvas.addEventListener('mousedown', (e) => {
-                if (e.button !== 0) return;
-                if (!isPCEnvironment) {
-                    isPCEnvironment = true;
-                    updatePcHintVisibility();
-                }
-                if (state.phase === 'AIM') {
-                    state.mouseDownOnCanvas = true;
-                    state.mouseMovedWhileDown = false;
-                    state.mouseAnchorX = e.clientX;
-                    state.mouseAnchorY = e.clientY;
-                    state.mouseScopeBaseX = state.targetScreenX;
-                    state.mouseScopeBaseY = state.targetScreenY;
-                }
+                clampTargetScope();
             });
 
             window.addEventListener('mouseup', (e) => {
                 if (e.button !== 0) return;
-                if (state.mouseDownOnCanvas) {
+                if (state.mouseDownOnCanvas && state.phase === 'AIM') {
                     state.mouseDownOnCanvas = false;
                     state.lastHoverMouseX = e.clientX;
                     state.lastHoverMouseY = e.clientY;
-                    if (state.phase === 'AIM') {
-                        shoot();
-                    }
+                    shoot();
+                } else {
+                    state.mouseDownOnCanvas = false;
                 }
             });
 
-            // 3. PC向けキーボード操作（Space / Enter で開始・ホールド照準＆離して射撃・再挑戦、F でF-MODE）
+            // PCキーボード操作（SPACE: 発射 / F: F-MODE / Shift: 息止め精密照準 / Enter: 再挑戦）
             window.addEventListener('keydown', (e) => {
-                if (e.repeat) return;
-                if (!isPCEnvironment) {
-                    isPCEnvironment = true;
-                    updatePcHintVisibility();
+                if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+                    state.keyAimHolding = true;
                 }
-                if (e.code === 'KeyF') {
-                    triggerFMode();
-                    return;
-                }
-                if (e.code === 'Space' || e.code === 'Enter') {
-                    if (!shareModal.classList.contains('hidden')) return;
-                    if (document.activeElement && (document.activeElement.tagName === 'BUTTON' || document.activeElement.tagName === 'A')) {
-                        return;
-                    }
+                if (e.code === 'KeyF' && state.phase === 'AIM') {
                     e.preventDefault();
-                    if (state.phase === 'TITLE') {
-                        startRound(false);
-                    } else if (state.phase === 'AIM') {
-                        state.keyAimHolding = true;
+                    triggerFMode();
+                }
+                if (e.code === 'Space') {
+                    if (state.phase === 'AIM') {
+                        e.preventDefault();
+                        shoot();
                     } else if (state.phase === 'RESULT') {
+                        e.preventDefault();
                         startRound(true);
                     }
+                }
+                if (e.code === 'Enter' && state.phase === 'RESULT') {
+                    e.preventDefault();
+                    startRound(true);
                 }
             });
 
             window.addEventListener('keyup', (e) => {
-                if (e.code === 'Space' || e.code === 'Enter') {
-                    if (state.keyAimHolding) {
-                        state.keyAimHolding = false;
-                        if (state.phase === 'AIM') {
-                            shoot();
-                        }
-                    }
+                if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+                    state.keyAimHolding = false;
                 }
             });
 
             window.addEventListener('resize', handleResize);
 
             // 初期化
-            handleResize();
             buildSkinPattern();
+            handleResize();
             syncGoldUI();
             syncModeUI();
             requestAnimationFrame(loop);
